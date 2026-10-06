@@ -1,0 +1,10 @@
+choice TLK_BOARD_CHOICE
+
+config TLK_BOARD_TLSR9528A_DONGLE
+    bool "TLSR9528A_DONGLE"
+    depends on TLK_SOC_TLSR9528A
+
+endchoice
+
+config TLK_BOARD
+    default "TLSR9528A_DONGLE" if TLK_BOARD_TLSR9528A_DONGLE

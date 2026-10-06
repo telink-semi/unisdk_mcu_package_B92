@@ -1,0 +1,8 @@
+config TLK_CORE_B92
+    bool
+
+config TLK_CORE
+    default "B92" if TLK_CORE_B92
+
+orsource "soc/*/Kconfig.soc"
+orsource "boards/*/Kconfig.board"
