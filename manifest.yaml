@@ -1,12 +1,17 @@
 package:
   name: B92
-  version: 0.1.0
+  version: 0.1.1
   vendor: Telink
-  description: B92 core (TLSR952X)
-  sdk: ^0.3.0
+  description: B92 core (TLSR922X, TLSR952X)
+  sdk: ^0.4.0
 core:
   name: B92
 soc_series:
+- name: TLSR922X
+  socs:
+  - name: TLSR9228H
+    case: QFN48
+  boards: []
 - name: TLSR952X
   socs:
   - name: TLSR9528A
@@ -24,6 +29,10 @@ soc_series:
     - TLSR9528A
 integrity:
   packages/B92:
+    boards/TLSR9528A_DONGLE/Kconfig.board: 7e5c725d68c323c06aa3dda26232b01a0b97f2f455f8871c1d463744f917dc69
+    boards/TLSR9528A_EVK/Kconfig.board: e1ddc17cb1fbba242383b2cb41b7f79e8d6c0dbc60fbfa0444f48f144e2005f4
+    boards/TLSR9528A_EVK/pinmux/function.yaml: c9c675387d4002932a4b6f55b29ce65e11222e7105d640c218ea5e7b30167adb
+    boards/TLSR9528A_EVK/pinmux/layout.yaml: 6d034e38d89c68709ac233319fc690cfafad0800be18ad561ff5bf1e3be5ffc6
     drivers/errata/CMakeLists.txt: 4f84a169b743538f52969e46b6fd959b7b30ae3c9a424164da6d3b00b10d5be5
     drivers/errata/tlk_core_errata.c: a1db08c6bf015fb47c52634d1bdb1fa098b81618a9e7b8d9d685bff9d7d71546
     drivers/errata/tlk_gpio_errata.c: 3f6f26598b89c7d51490c03650ede79973e6648557e57c3111dad0b7ea569abe
@@ -45,7 +54,119 @@ integrity:
     drivers/tlk_uart.c: 26a960ddae327af8afa6f2492d5b57f4f85791da29c8395c66f0c92993b691ad
     drivers/tlk_usb.c: 969ce4b1ad02293a4f6ec48e21c11b247a878b3567f85665e5e845a2afd938a8
     drivers/tlk_watchdog.c: cc1d365723ab0db8fabadef75747debad35ff0b1c27ccdf106d443470d44569d
+    kconfig/TLSR922X/core/api/Kconfig: fee3379121434c1fd478e8a5930381f8ba92001904967b14db4dbac6f9c6f877
+    kconfig/TLSR922X/core/api/Kconfig.zephyr: 623d6b13240932c08cb873d4973c440bce442f69de00c5ec92edddcb9399928a
+    kconfig/TLSR922X/core/configs/Kconfig: 7684148ebae18863a9ecd5292c90fb919d19ed2eb01ebf1a1c3aaeed304897bb
+    kconfig/TLSR922X/core/configs/Kconfig.adc: a77b478ecd3a18dff04c1a568bf8aaf7a8a74061a679c7423f66bae7af8ffa89
+    kconfig/TLSR922X/core/configs/Kconfig.audio: 315bad6c9419f783899fe67614580a353b023fcb527eea82b23ed0173061c209
+    kconfig/TLSR922X/core/configs/Kconfig.common: 16e82612c2b7fe8323bac04ed3c0eaf3ded7e4dbba358f9a468ff5176c6d953f
+    kconfig/TLSR922X/core/configs/Kconfig.crypto: 3779eac078cdcac4184d3834268bb62d2d2a2bf84f376ac4da12ad6c60d5d041
+    kconfig/TLSR922X/core/configs/Kconfig.dma: 34a3a1150270de6c25e9bfc1d6b67017a9a08674b53a173a393388083541d206
+    kconfig/TLSR922X/core/configs/Kconfig.gpio: b7c7eca6190d76dbafc4969389aa7d61d9dae421ac34717ea48873394af9d86e
+    kconfig/TLSR922X/core/configs/Kconfig.i2c: b80fd74377bffcd7afaef9d62dca6e4fc4f3ef6870e0fba2911f37f6f7ffd9a9
+    kconfig/TLSR922X/core/configs/Kconfig.i2s: f981005cd9f8b8743a1b95851ac27b46e78297472960e4d3b9b1aa5e798ef307
+    kconfig/TLSR922X/core/configs/Kconfig.mtimer: 59b15051c1a977544eb5368cb9b6f2a8a60d958108083c360c97aacfbad4a959
+    kconfig/TLSR922X/core/configs/Kconfig.plic: 02e1ced72e89ad608b8fb85ff079e2200815fa81af853751f5d8a7f90ced16df
+    kconfig/TLSR922X/core/configs/Kconfig.plicsw: 91f3ac61541b5934e6694f5998ba5e4e4ba73ec0a004e162990be6161b1cc8c6
+    kconfig/TLSR922X/core/configs/Kconfig.pm: 5f025b1f08d3526f00555c1fea03d6b6d94259c80f11f377ca80aa27d4c4a027
+    kconfig/TLSR922X/core/configs/Kconfig.pmp: cfe058f2a20d493e5dc51c25035e1c959c2a42c549087ce40b5b71587f70e697
+    kconfig/TLSR922X/core/configs/Kconfig.random: dee751e1456b7fc428d37fb0547f1a4bf15d9a5199f0531e1cacb35aebe069d5
+    kconfig/TLSR922X/core/configs/Kconfig.rf: 90bf623509ad6d428f03ae5d28d4378190ac5f1dde2ec822e37511a3c27d1946
+    kconfig/TLSR922X/core/configs/Kconfig.spi: e77e7d36e0de95d31c96daa5345b785aa1c05c1fdd0ebee5547327116c52ba97
+    kconfig/TLSR922X/core/configs/Kconfig.stimer: 132b8009e987c1e6c48134af964a37c218cf7d0969ef85bc6632806b8f4579da
+    kconfig/TLSR922X/core/configs/Kconfig.trap: e8cb7f2c95fe7db2515057e0b4659b97b8e4cee972d70a4d003f9ee35fb26e68
+    kconfig/TLSR922X/core/configs/Kconfig.uart: fcb6c3cb2b72ad40413b3a249de4faf49b7eb64b42d9704db4253010c85a57df
+    kconfig/TLSR922X/core/configs/Kconfig.usb: eee6881dac4ad0cef4feaf56b4b10f6ac6472143ea93f29d0047970c8fb8daff
+    kconfig/TLSR922X/core/configs/Kconfig.wdt: 7204a765c65c77173924c896a1c0d90a3d3032e130f140925d21f3477725edd2
+    kconfig/TLSR922X/system/Kconfig: 12b99d6232d90953f5f0a495cd74ad5cfd8069994c450b2ba90eb385fcd8e19a
+    kconfig/TLSR922X/system/Kconfig.debug: 3444bcb56afdc2b32257e73016c0e463b8d6a392b727f9a1725ee84f76e5a4d5
+    kconfig/TLSR922X/system/Kconfig.task_planner: fc53ed2a07666897ad7f69879d33b4160ba9d4050e57e931e70a53b06ec1caf6
+    kconfig/TLSR952X/core/api/Kconfig: fee3379121434c1fd478e8a5930381f8ba92001904967b14db4dbac6f9c6f877
+    kconfig/TLSR952X/core/api/Kconfig.zephyr: 623d6b13240932c08cb873d4973c440bce442f69de00c5ec92edddcb9399928a
+    kconfig/TLSR952X/core/configs/Kconfig: 7684148ebae18863a9ecd5292c90fb919d19ed2eb01ebf1a1c3aaeed304897bb
+    kconfig/TLSR952X/core/configs/Kconfig.adc: a77b478ecd3a18dff04c1a568bf8aaf7a8a74061a679c7423f66bae7af8ffa89
+    kconfig/TLSR952X/core/configs/Kconfig.audio: 315bad6c9419f783899fe67614580a353b023fcb527eea82b23ed0173061c209
+    kconfig/TLSR952X/core/configs/Kconfig.common: 16e82612c2b7fe8323bac04ed3c0eaf3ded7e4dbba358f9a468ff5176c6d953f
+    kconfig/TLSR952X/core/configs/Kconfig.crypto: 3779eac078cdcac4184d3834268bb62d2d2a2bf84f376ac4da12ad6c60d5d041
+    kconfig/TLSR952X/core/configs/Kconfig.dma: 34a3a1150270de6c25e9bfc1d6b67017a9a08674b53a173a393388083541d206
+    kconfig/TLSR952X/core/configs/Kconfig.gpio: b7c7eca6190d76dbafc4969389aa7d61d9dae421ac34717ea48873394af9d86e
+    kconfig/TLSR952X/core/configs/Kconfig.i2c: b80fd74377bffcd7afaef9d62dca6e4fc4f3ef6870e0fba2911f37f6f7ffd9a9
+    kconfig/TLSR952X/core/configs/Kconfig.i2s: f981005cd9f8b8743a1b95851ac27b46e78297472960e4d3b9b1aa5e798ef307
+    kconfig/TLSR952X/core/configs/Kconfig.mtimer: 59b15051c1a977544eb5368cb9b6f2a8a60d958108083c360c97aacfbad4a959
+    kconfig/TLSR952X/core/configs/Kconfig.plic: 02e1ced72e89ad608b8fb85ff079e2200815fa81af853751f5d8a7f90ced16df
+    kconfig/TLSR952X/core/configs/Kconfig.plicsw: 91f3ac61541b5934e6694f5998ba5e4e4ba73ec0a004e162990be6161b1cc8c6
+    kconfig/TLSR952X/core/configs/Kconfig.pm: 5f025b1f08d3526f00555c1fea03d6b6d94259c80f11f377ca80aa27d4c4a027
+    kconfig/TLSR952X/core/configs/Kconfig.pmp: cfe058f2a20d493e5dc51c25035e1c959c2a42c549087ce40b5b71587f70e697
+    kconfig/TLSR952X/core/configs/Kconfig.random: dee751e1456b7fc428d37fb0547f1a4bf15d9a5199f0531e1cacb35aebe069d5
+    kconfig/TLSR952X/core/configs/Kconfig.rf: 90bf623509ad6d428f03ae5d28d4378190ac5f1dde2ec822e37511a3c27d1946
+    kconfig/TLSR952X/core/configs/Kconfig.spi: e77e7d36e0de95d31c96daa5345b785aa1c05c1fdd0ebee5547327116c52ba97
+    kconfig/TLSR952X/core/configs/Kconfig.stimer: 132b8009e987c1e6c48134af964a37c218cf7d0969ef85bc6632806b8f4579da
+    kconfig/TLSR952X/core/configs/Kconfig.trap: e8cb7f2c95fe7db2515057e0b4659b97b8e4cee972d70a4d003f9ee35fb26e68
+    kconfig/TLSR952X/core/configs/Kconfig.uart: fcb6c3cb2b72ad40413b3a249de4faf49b7eb64b42d9704db4253010c85a57df
+    kconfig/TLSR952X/core/configs/Kconfig.usb: eee6881dac4ad0cef4feaf56b4b10f6ac6472143ea93f29d0047970c8fb8daff
+    kconfig/TLSR952X/core/configs/Kconfig.wdt: 7204a765c65c77173924c896a1c0d90a3d3032e130f140925d21f3477725edd2
+    kconfig/TLSR952X/system/Kconfig: 12b99d6232d90953f5f0a495cd74ad5cfd8069994c450b2ba90eb385fcd8e19a
+    kconfig/TLSR952X/system/Kconfig.debug: 3444bcb56afdc2b32257e73016c0e463b8d6a392b727f9a1725ee84f76e5a4d5
+    kconfig/TLSR952X/system/Kconfig.task_planner: fc53ed2a07666897ad7f69879d33b4160ba9d4050e57e931e70a53b06ec1caf6
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/api/Kconfig: fee3379121434c1fd478e8a5930381f8ba92001904967b14db4dbac6f9c6f877
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/api/Kconfig.zephyr: 623d6b13240932c08cb873d4973c440bce442f69de00c5ec92edddcb9399928a
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig: 7684148ebae18863a9ecd5292c90fb919d19ed2eb01ebf1a1c3aaeed304897bb
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.adc: a77b478ecd3a18dff04c1a568bf8aaf7a8a74061a679c7423f66bae7af8ffa89
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.audio: 315bad6c9419f783899fe67614580a353b023fcb527eea82b23ed0173061c209
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.common: 16e82612c2b7fe8323bac04ed3c0eaf3ded7e4dbba358f9a468ff5176c6d953f
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.crypto: 3779eac078cdcac4184d3834268bb62d2d2a2bf84f376ac4da12ad6c60d5d041
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.dma: 34a3a1150270de6c25e9bfc1d6b67017a9a08674b53a173a393388083541d206
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.gpio: b7c7eca6190d76dbafc4969389aa7d61d9dae421ac34717ea48873394af9d86e
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.i2c: b80fd74377bffcd7afaef9d62dca6e4fc4f3ef6870e0fba2911f37f6f7ffd9a9
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.i2s: f981005cd9f8b8743a1b95851ac27b46e78297472960e4d3b9b1aa5e798ef307
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.mtimer: 59b15051c1a977544eb5368cb9b6f2a8a60d958108083c360c97aacfbad4a959
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.plic: 02e1ced72e89ad608b8fb85ff079e2200815fa81af853751f5d8a7f90ced16df
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.plicsw: 91f3ac61541b5934e6694f5998ba5e4e4ba73ec0a004e162990be6161b1cc8c6
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.pm: 5f025b1f08d3526f00555c1fea03d6b6d94259c80f11f377ca80aa27d4c4a027
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.pmp: cfe058f2a20d493e5dc51c25035e1c959c2a42c549087ce40b5b71587f70e697
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.random: dee751e1456b7fc428d37fb0547f1a4bf15d9a5199f0531e1cacb35aebe069d5
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.rf: 90bf623509ad6d428f03ae5d28d4378190ac5f1dde2ec822e37511a3c27d1946
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.spi: e77e7d36e0de95d31c96daa5345b785aa1c05c1fdd0ebee5547327116c52ba97
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.stimer: 132b8009e987c1e6c48134af964a37c218cf7d0969ef85bc6632806b8f4579da
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.trap: e8cb7f2c95fe7db2515057e0b4659b97b8e4cee972d70a4d003f9ee35fb26e68
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.uart: fcb6c3cb2b72ad40413b3a249de4faf49b7eb64b42d9704db4253010c85a57df
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.usb: eee6881dac4ad0cef4feaf56b4b10f6ac6472143ea93f29d0047970c8fb8daff
+    kconfig/TLSR952X/TLSR9528A_DONGLE/core/configs/Kconfig.wdt: 7204a765c65c77173924c896a1c0d90a3d3032e130f140925d21f3477725edd2
+    kconfig/TLSR952X/TLSR9528A_DONGLE/system/Kconfig: 12b99d6232d90953f5f0a495cd74ad5cfd8069994c450b2ba90eb385fcd8e19a
+    kconfig/TLSR952X/TLSR9528A_DONGLE/system/Kconfig.debug: 3444bcb56afdc2b32257e73016c0e463b8d6a392b727f9a1725ee84f76e5a4d5
+    kconfig/TLSR952X/TLSR9528A_DONGLE/system/Kconfig.task_planner: fc53ed2a07666897ad7f69879d33b4160ba9d4050e57e931e70a53b06ec1caf6
+    kconfig/TLSR952X/TLSR9528A_EVK/core/api/Kconfig: fee3379121434c1fd478e8a5930381f8ba92001904967b14db4dbac6f9c6f877
+    kconfig/TLSR952X/TLSR9528A_EVK/core/api/Kconfig.zephyr: 623d6b13240932c08cb873d4973c440bce442f69de00c5ec92edddcb9399928a
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig: 7684148ebae18863a9ecd5292c90fb919d19ed2eb01ebf1a1c3aaeed304897bb
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.adc: a77b478ecd3a18dff04c1a568bf8aaf7a8a74061a679c7423f66bae7af8ffa89
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.audio: 315bad6c9419f783899fe67614580a353b023fcb527eea82b23ed0173061c209
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.common: 16e82612c2b7fe8323bac04ed3c0eaf3ded7e4dbba358f9a468ff5176c6d953f
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.crypto: 3779eac078cdcac4184d3834268bb62d2d2a2bf84f376ac4da12ad6c60d5d041
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.dma: 34a3a1150270de6c25e9bfc1d6b67017a9a08674b53a173a393388083541d206
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.gpio: b7c7eca6190d76dbafc4969389aa7d61d9dae421ac34717ea48873394af9d86e
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.i2c: b80fd74377bffcd7afaef9d62dca6e4fc4f3ef6870e0fba2911f37f6f7ffd9a9
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.i2s: f981005cd9f8b8743a1b95851ac27b46e78297472960e4d3b9b1aa5e798ef307
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.mtimer: 59b15051c1a977544eb5368cb9b6f2a8a60d958108083c360c97aacfbad4a959
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.plic: 02e1ced72e89ad608b8fb85ff079e2200815fa81af853751f5d8a7f90ced16df
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.plicsw: 91f3ac61541b5934e6694f5998ba5e4e4ba73ec0a004e162990be6161b1cc8c6
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.pm: 5f025b1f08d3526f00555c1fea03d6b6d94259c80f11f377ca80aa27d4c4a027
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.pmp: cfe058f2a20d493e5dc51c25035e1c959c2a42c549087ce40b5b71587f70e697
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.random: dee751e1456b7fc428d37fb0547f1a4bf15d9a5199f0531e1cacb35aebe069d5
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.rf: 90bf623509ad6d428f03ae5d28d4378190ac5f1dde2ec822e37511a3c27d1946
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.spi: e77e7d36e0de95d31c96daa5345b785aa1c05c1fdd0ebee5547327116c52ba97
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.stimer: 132b8009e987c1e6c48134af964a37c218cf7d0969ef85bc6632806b8f4579da
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.trap: e8cb7f2c95fe7db2515057e0b4659b97b8e4cee972d70a4d003f9ee35fb26e68
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.uart: fcb6c3cb2b72ad40413b3a249de4faf49b7eb64b42d9704db4253010c85a57df
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.usb: eee6881dac4ad0cef4feaf56b4b10f6ac6472143ea93f29d0047970c8fb8daff
+    kconfig/TLSR952X/TLSR9528A_EVK/core/configs/Kconfig.wdt: 7204a765c65c77173924c896a1c0d90a3d3032e130f140925d21f3477725edd2
+    kconfig/TLSR952X/TLSR9528A_EVK/system/Kconfig: 12b99d6232d90953f5f0a495cd74ad5cfd8069994c450b2ba90eb385fcd8e19a
+    kconfig/TLSR952X/TLSR9528A_EVK/system/Kconfig.debug: 3444bcb56afdc2b32257e73016c0e463b8d6a392b727f9a1725ee84f76e5a4d5
+    kconfig/TLSR952X/TLSR9528A_EVK/system/Kconfig.task_planner: fc53ed2a07666897ad7f69879d33b4160ba9d4050e57e931e70a53b06ec1caf6
     Kconfig.core: b5525a8f31fbe588740ed65dde0a6a4f8485eac285a890e4d4321aaefaf56213
+    libraries/libtelink-unisdk-TLSR922X-zephyr.a: a3cb71e4f45c5143c59e83b4e121178c58e8227ac3328d004bb51c184c697f51
+    libraries/libtelink-unisdk-TLSR922X.a: d91ddbdb255eb0c73407ecf296cfea6b491ef1b0189552ad320644fba16565af
+    libraries/libtelink-unisdk-TLSR952X-zephyr.a: a3cb71e4f45c5143c59e83b4e121178c58e8227ac3328d004bb51c184c697f51
+    libraries/libtelink-unisdk-TLSR952X.a: d91ddbdb255eb0c73407ecf296cfea6b491ef1b0189552ad320644fba16565af
     properties/tlk_adc.h: 00ded8600c012dee29b39de09b91810be590ac747a2978b3c627d87f69038794
     properties/tlk_audio.h: ead4d555924bdd1948f21024054097031f67c9113eada39c38cd0585d2f0551e
     properties/tlk_chip.h: 22d59fa60dc9c7b4194d248aa0392f78da944f96e426df2d3d4fcd84e1c93f88
@@ -79,60 +200,99 @@ integrity:
     registers/tlk_timer.h: 20c54659ceacdb7f7978af1df3b91a35436bbda01d00f612d9bfd744b87973cc
     registers/tlk_uart.h: aa85fc83978564db98485c5f802f906e1bd815d197ea7196431859f36af75b07
     registers/tlk_usb.h: aaff3ed8944dca02211ca3e042ab99bef12fde7dbf02bf56dd26d51d8dca3a21
-  packages/B92/soc/TLSR952X:
-    CMakeLists.txt: 2a5d869fe1783df87f53486267beca2ffb68fa656117ec5f47f732d2606cf369
-    crypto/CMakeLists.txt: 5cfeeed7a5827c9dd063571609cf1be7ac1d72902e059dced7c590a832110353
-    crypto/include/aes.h: 44135cf7d250a618be0777563b74105a9744fde746cc6789a33bd623c3dac59f
-    crypto/include/common_crypt.h: 4454590da3bd76f31cfe6ddec08ef20f9ce6bbcd7c1b084733e0ab98f6ef8747
-    crypto/include/pke/eccp_curve.h: e4b3089c3ae161ec875da7d37d9dde0f6343a17c13530421dc4ce7916de9a386
-    crypto/include/pke/ecdh.h: 2aa91867979b8e06417992783dc2e10283fb09c713fec460456d2e97f8cf510e
-    crypto/include/pke/ecdsa.h: 74cd8febfd7741c4598b043af7cf62ef459c8b526d03d8f055f65ba23b3e1c34
-    crypto/include/pke/pke.h: 076f561a3ddfc234f4ea8417bef48a7503c3228fc3b0980cf7d547239ae5838a
-    crypto/include/pke/pke_algorithm.h: 4bb3ab1bb29f13aa98de6f637b9a8e996efa3f8cc04180c411b3b70ec3d707e2
-    crypto/include/pke/pke_prime.h: a51a745960fe87e08bea0d7cc282d34ae3f780d29ee25c7bf834ba1ab99978f4
-    crypto/include/pke/pke_utility.h: 2889e442c24bc3430cf7bdccd23ef5955a93b6b87659345d95b7b7976b6933eb
-    crypto/include/pke/rsa.h: 3513c6dc4e8626b99af585cf04a265214136c0a35c3edf8c928fbc3379e16d39
-    crypto/include/pke/x25519.h: e40adbbd1682cd4822fd642a60c20a2bf4dd0d5ce20dd2b5552597ce97c37e56
-    crypto/include/trng.h: 120af5680060c3451f24490a6f301149e9d87ea9afcfb4e8203e1ec6f4931a02
-    crypto/zephyr.cmake: 171723125546d76317d6c5c2473e9773f2fffa3a2c25dfe036647738070b2d3b
-    drivers/CMakeLists.txt: d6bf46865cab5a1380e80cfe97ccf20fca2c98f449cfb81be7fd0f75780a462e
-    drivers/include/tlk_advanced_stimer.h: dd091997b57f0fffaf04a1bfc3b55adce203be8e56115e4817f18dc469b94f44
-    drivers/include/tlk_mspi.h: 950e5e2799a8be81589794bcbff7997c5b2336b4e1936ab56c5f5816248351b6
-    drivers/src/tlk_mspi.c: 87fba15fa04c283b54b06fab1c41a1eaf608a54b78747560b58b93ebe29db317
-    Kconfig.soc: dc9aefad67c5cd2b12e8c04022dd2ad020af1bd0d9b4c959cf0a7465723a77f4
-    pinmux/function.yaml: 7e783ed5696366f771a0486a737bbda0fb31e003b35639a3291f9981fa9fc709
-    pinmux/layout_qfn40.yaml: 9e7c562f0a5994c5635066a2b4b6857ba48c3f51d811f0984abf8299614772e3
-    pinmux/layout_qfn56.yaml: a25546575127d17b820d13e3a96656602d9828210d41c9d68bab28ecbe65fe0f
-    pinmux/layout_qfn88.yaml: 3433e18ddf714f23ad482742e6ff07ce3bf5e61820704e3367344c0a756e84fe
-    pinmux/pinmux.yaml: 327dd3844a338df71b0086acfae642c290cb680c6a2e75ce7c5abb43cb4bdf43
-    pinmux/pinmux_qfn40.yaml: 728d305638b8096cdb0d857cc8f0d45e953bbe030dd03aed009e102ba3ae6b55
-    pinmux/pinmux_qfn56.yaml: 053cfd2ace168eca74e7c707ec91cbaffa04c56a9c89858fdd5173b0868c622d
-    pinmux/pinmux_qfn88.yaml: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-    properties/tlk_crypto.h: c191478e5694fd4125a0cf5908a7e7dd6c93695670556a6ff475ad5fdac14fe2
-    properties/tlk_rf.h: cb183408ee46cdff05b01b5ae15dc913e9a9e6032275f21654d83454138ab0a6
-    registers/tlk_adc_reg.h: fe42d22c3410839605778c539fab42620cdbc430a0328ada1ed34a84bc637a1a
-    registers/tlk_aes.h: 9fc1a6c9a3c3a30c20e45a88bb1c9158cdbb549ab994ebb4e88af423ac69f93c
-    registers/tlk_aes_reg.h: 0a07c13b4a0f3d7afd1a96620ed9a731b5bc94804242e7ea6e200967da04ff04
-    registers/tlk_analog_reg.h: b476d40bc8b407e93175182ffbb6477a2ed241dc984fda5b7ba3372581c32f6b
-    registers/tlk_audio_reg.h: 3aad08431176ec7e9d8f9315920e826e00ee6096af46f38e5161bd0d551b5798
-    registers/tlk_codec_0581_reg.h: 027479a8834bb7266379ec5146bbf879db8314d657085e231740a387304b0a11
-    registers/tlk_core_reg.h: 902da602b60b1b5320e9fe81eb84df456da268cd00ba371fc047a8a464bf9fe7
-    registers/tlk_mspi.h: 7bbbf91b8cfffd0c9cea5e2f78cff550db9abb35653869bc94e35a49cfae34c3
-    registers/tlk_mspi_reg.h: 3fa283f608ba5b86bd8865dcf224276b6492951a657cfe946c14725798cc8ff1
-    registers/tlk_pke.h: 53726ccbc526ebd9c0dbf06dc9c0d70611e76bef02ead2c1a97b0986031e1647
-    registers/tlk_pke_reg.h: 84ab597c97418a7a1ac251127193d10e8f94563574c0c6f13e0dd47e6f421dd2
-    registers/tlk_pwm.h: 2243fb1bf08f6d64e14a1422cec2b43d885aa30ba2f7b33761fc6d8236756eb2
-    registers/tlk_qdec.h: 2de9cdd9373aaa06b2a77708d6778e1c496a0401cee6714a8790201a428275f6
-    registers/tlk_rf_reg.h: 201b1455979717fed7009382f05da4d1d4f9f1fc3b37e1051010d2c5a308af0e
-    registers/tlk_soc.h: 0df60a982dd53d8efa38a4bd2f2aac1ce5ca542960284a64f5262fd7fbf6e01d
-    registers/tlk_spi_reg.h: 049fa8f1b5c6c5e0c5230f6b692d639e400e8d05d9c768a123cc3b8187bf2b46
-    registers/tlk_timer_reg.h: 4972530072d20a67d7c74c10c2ec35a714cdde893db70a017f1e8304880f62dc
-    registers/tlk_trng_reg.h: 7ef1fea91000f4684ac7f271df3ec8c0f1229c1b15ee7e61f05a7fb6abc7664f
-    registers/tlk_usb_reg.h: b951ad5503957de27b99fa278daeab904d5fc9e0d8ea4c99aaccb1a0dd4680d7
-    zephyr.cmake: 48b24cbc0d1c321791451c52c9f39e21cc59c28fe44a04453e88e8d699b2a757
-  packages/B92/boards/TLSR9528A_DONGLE:
-    Kconfig.board: 7e5c725d68c323c06aa3dda26232b01a0b97f2f455f8871c1d463744f917dc69
-  packages/B92/boards/TLSR9528A_EVK:
-    Kconfig.board: e1ddc17cb1fbba242383b2cb41b7f79e8d6c0dbc60fbfa0444f48f144e2005f4
-    pinmux/function.yaml: c9c675387d4002932a4b6f55b29ce65e11222e7105d640c218ea5e7b30167adb
-    pinmux/layout.yaml: 6d034e38d89c68709ac233319fc690cfafad0800be18ad561ff5bf1e3be5ffc6
+    soc/TLSR922X/CMakeLists.txt: 2a5d869fe1783df87f53486267beca2ffb68fa656117ec5f47f732d2606cf369
+    soc/TLSR922X/crypto/CMakeLists.txt: 373356d3bef979b64ab1ea8f4c86268ee640d8369b9cc7164c8945d960688b88
+    soc/TLSR922X/crypto/include/aes.h: 44135cf7d250a618be0777563b74105a9744fde746cc6789a33bd623c3dac59f
+    soc/TLSR922X/crypto/include/common_crypt.h: 4454590da3bd76f31cfe6ddec08ef20f9ce6bbcd7c1b084733e0ab98f6ef8747
+    soc/TLSR922X/crypto/include/pke/eccp_curve.h: e4b3089c3ae161ec875da7d37d9dde0f6343a17c13530421dc4ce7916de9a386
+    soc/TLSR922X/crypto/include/pke/ecdh.h: 2aa91867979b8e06417992783dc2e10283fb09c713fec460456d2e97f8cf510e
+    soc/TLSR922X/crypto/include/pke/ecdsa.h: 74cd8febfd7741c4598b043af7cf62ef459c8b526d03d8f055f65ba23b3e1c34
+    soc/TLSR922X/crypto/include/pke/pke.h: 076f561a3ddfc234f4ea8417bef48a7503c3228fc3b0980cf7d547239ae5838a
+    soc/TLSR922X/crypto/include/pke/pke_algorithm.h: 4bb3ab1bb29f13aa98de6f637b9a8e996efa3f8cc04180c411b3b70ec3d707e2
+    soc/TLSR922X/crypto/include/pke/pke_prime.h: a51a745960fe87e08bea0d7cc282d34ae3f780d29ee25c7bf834ba1ab99978f4
+    soc/TLSR922X/crypto/include/pke/pke_utility.h: 2889e442c24bc3430cf7bdccd23ef5955a93b6b87659345d95b7b7976b6933eb
+    soc/TLSR922X/crypto/include/pke/rsa.h: 3513c6dc4e8626b99af585cf04a265214136c0a35c3edf8c928fbc3379e16d39
+    soc/TLSR922X/crypto/include/pke/x25519.h: e40adbbd1682cd4822fd642a60c20a2bf4dd0d5ce20dd2b5552597ce97c37e56
+    soc/TLSR922X/crypto/include/trng.h: 120af5680060c3451f24490a6f301149e9d87ea9afcfb4e8203e1ec6f4931a02
+    soc/TLSR922X/crypto/zephyr.cmake: 0ba12833151c92ff32002fc5d5102e6ab458291e16c86caed6b9008488652814
+    soc/TLSR922X/drivers/CMakeLists.txt: d6bf46865cab5a1380e80cfe97ccf20fca2c98f449cfb81be7fd0f75780a462e
+    soc/TLSR922X/drivers/include/tlk_advanced_stimer.h: dd091997b57f0fffaf04a1bfc3b55adce203be8e56115e4817f18dc469b94f44
+    soc/TLSR922X/drivers/include/tlk_mspi.h: 950e5e2799a8be81589794bcbff7997c5b2336b4e1936ab56c5f5816248351b6
+    soc/TLSR922X/drivers/src/tlk_mspi.c: 87fba15fa04c283b54b06fab1c41a1eaf608a54b78747560b58b93ebe29db317
+    soc/TLSR922X/Kconfig.soc: 45f5aefbe1e46bcf32ef423c9be10c288e44415934079e89b8eba2e17d5914ce
+    soc/TLSR922X/pinmux/function.yaml: 7e783ed5696366f771a0486a737bbda0fb31e003b35639a3291f9981fa9fc709
+    soc/TLSR922X/pinmux/layout_qfn48.yaml: 9af6a21e440e49d6ff79a7748c63b7c7a96699d49dd71b9fc9622f7d8a76729e
+    soc/TLSR922X/pinmux/pinmux.yaml: 327dd3844a338df71b0086acfae642c290cb680c6a2e75ce7c5abb43cb4bdf43
+    soc/TLSR922X/pinmux/pinmux_qfn48.yaml: b55700d11d6c6226051207d8030ffce3d773bf4b244a0d8d9c68f567a4828299
+    soc/TLSR922X/properties/tlk_crypto.h: c191478e5694fd4125a0cf5908a7e7dd6c93695670556a6ff475ad5fdac14fe2
+    soc/TLSR922X/properties/tlk_rf.h: cb183408ee46cdff05b01b5ae15dc913e9a9e6032275f21654d83454138ab0a6
+    soc/TLSR922X/registers/tlk_adc_reg.h: fe42d22c3410839605778c539fab42620cdbc430a0328ada1ed34a84bc637a1a
+    soc/TLSR922X/registers/tlk_aes.h: 9fc1a6c9a3c3a30c20e45a88bb1c9158cdbb549ab994ebb4e88af423ac69f93c
+    soc/TLSR922X/registers/tlk_aes_reg.h: 0a07c13b4a0f3d7afd1a96620ed9a731b5bc94804242e7ea6e200967da04ff04
+    soc/TLSR922X/registers/tlk_analog_reg.h: b476d40bc8b407e93175182ffbb6477a2ed241dc984fda5b7ba3372581c32f6b
+    soc/TLSR922X/registers/tlk_audio_reg.h: 3aad08431176ec7e9d8f9315920e826e00ee6096af46f38e5161bd0d551b5798
+    soc/TLSR922X/registers/tlk_codec_0581_reg.h: 027479a8834bb7266379ec5146bbf879db8314d657085e231740a387304b0a11
+    soc/TLSR922X/registers/tlk_core_reg.h: 902da602b60b1b5320e9fe81eb84df456da268cd00ba371fc047a8a464bf9fe7
+    soc/TLSR922X/registers/tlk_mspi.h: 7bbbf91b8cfffd0c9cea5e2f78cff550db9abb35653869bc94e35a49cfae34c3
+    soc/TLSR922X/registers/tlk_mspi_reg.h: 3fa283f608ba5b86bd8865dcf224276b6492951a657cfe946c14725798cc8ff1
+    soc/TLSR922X/registers/tlk_pke.h: 53726ccbc526ebd9c0dbf06dc9c0d70611e76bef02ead2c1a97b0986031e1647
+    soc/TLSR922X/registers/tlk_pke_reg.h: 84ab597c97418a7a1ac251127193d10e8f94563574c0c6f13e0dd47e6f421dd2
+    soc/TLSR922X/registers/tlk_pwm.h: 2243fb1bf08f6d64e14a1422cec2b43d885aa30ba2f7b33761fc6d8236756eb2
+    soc/TLSR922X/registers/tlk_qdec.h: 2de9cdd9373aaa06b2a77708d6778e1c496a0401cee6714a8790201a428275f6
+    soc/TLSR922X/registers/tlk_rf_reg.h: 201b1455979717fed7009382f05da4d1d4f9f1fc3b37e1051010d2c5a308af0e
+    soc/TLSR922X/registers/tlk_soc.h: 0df60a982dd53d8efa38a4bd2f2aac1ce5ca542960284a64f5262fd7fbf6e01d
+    soc/TLSR922X/registers/tlk_spi_reg.h: 049fa8f1b5c6c5e0c5230f6b692d639e400e8d05d9c768a123cc3b8187bf2b46
+    soc/TLSR922X/registers/tlk_timer_reg.h: 4972530072d20a67d7c74c10c2ec35a714cdde893db70a017f1e8304880f62dc
+    soc/TLSR922X/registers/tlk_trng_reg.h: 7ef1fea91000f4684ac7f271df3ec8c0f1229c1b15ee7e61f05a7fb6abc7664f
+    soc/TLSR922X/registers/tlk_usb_reg.h: b951ad5503957de27b99fa278daeab904d5fc9e0d8ea4c99aaccb1a0dd4680d7
+    soc/TLSR922X/zephyr.cmake: 48b24cbc0d1c321791451c52c9f39e21cc59c28fe44a04453e88e8d699b2a757
+    soc/TLSR952X/CMakeLists.txt: 2a5d869fe1783df87f53486267beca2ffb68fa656117ec5f47f732d2606cf369
+    soc/TLSR952X/crypto/CMakeLists.txt: 373356d3bef979b64ab1ea8f4c86268ee640d8369b9cc7164c8945d960688b88
+    soc/TLSR952X/crypto/include/aes.h: 44135cf7d250a618be0777563b74105a9744fde746cc6789a33bd623c3dac59f
+    soc/TLSR952X/crypto/include/common_crypt.h: 4454590da3bd76f31cfe6ddec08ef20f9ce6bbcd7c1b084733e0ab98f6ef8747
+    soc/TLSR952X/crypto/include/pke/eccp_curve.h: e4b3089c3ae161ec875da7d37d9dde0f6343a17c13530421dc4ce7916de9a386
+    soc/TLSR952X/crypto/include/pke/ecdh.h: 2aa91867979b8e06417992783dc2e10283fb09c713fec460456d2e97f8cf510e
+    soc/TLSR952X/crypto/include/pke/ecdsa.h: 74cd8febfd7741c4598b043af7cf62ef459c8b526d03d8f055f65ba23b3e1c34
+    soc/TLSR952X/crypto/include/pke/pke.h: 076f561a3ddfc234f4ea8417bef48a7503c3228fc3b0980cf7d547239ae5838a
+    soc/TLSR952X/crypto/include/pke/pke_algorithm.h: 4bb3ab1bb29f13aa98de6f637b9a8e996efa3f8cc04180c411b3b70ec3d707e2
+    soc/TLSR952X/crypto/include/pke/pke_prime.h: a51a745960fe87e08bea0d7cc282d34ae3f780d29ee25c7bf834ba1ab99978f4
+    soc/TLSR952X/crypto/include/pke/pke_utility.h: 2889e442c24bc3430cf7bdccd23ef5955a93b6b87659345d95b7b7976b6933eb
+    soc/TLSR952X/crypto/include/pke/rsa.h: 3513c6dc4e8626b99af585cf04a265214136c0a35c3edf8c928fbc3379e16d39
+    soc/TLSR952X/crypto/include/pke/x25519.h: e40adbbd1682cd4822fd642a60c20a2bf4dd0d5ce20dd2b5552597ce97c37e56
+    soc/TLSR952X/crypto/include/trng.h: 120af5680060c3451f24490a6f301149e9d87ea9afcfb4e8203e1ec6f4931a02
+    soc/TLSR952X/crypto/zephyr.cmake: 0ba12833151c92ff32002fc5d5102e6ab458291e16c86caed6b9008488652814
+    soc/TLSR952X/drivers/CMakeLists.txt: d6bf46865cab5a1380e80cfe97ccf20fca2c98f449cfb81be7fd0f75780a462e
+    soc/TLSR952X/drivers/include/tlk_advanced_stimer.h: dd091997b57f0fffaf04a1bfc3b55adce203be8e56115e4817f18dc469b94f44
+    soc/TLSR952X/drivers/include/tlk_mspi.h: 950e5e2799a8be81589794bcbff7997c5b2336b4e1936ab56c5f5816248351b6
+    soc/TLSR952X/drivers/src/tlk_mspi.c: 87fba15fa04c283b54b06fab1c41a1eaf608a54b78747560b58b93ebe29db317
+    soc/TLSR952X/Kconfig.soc: dc9aefad67c5cd2b12e8c04022dd2ad020af1bd0d9b4c959cf0a7465723a77f4
+    soc/TLSR952X/pinmux/function.yaml: 7e783ed5696366f771a0486a737bbda0fb31e003b35639a3291f9981fa9fc709
+    soc/TLSR952X/pinmux/layout_qfn40.yaml: 9e7c562f0a5994c5635066a2b4b6857ba48c3f51d811f0984abf8299614772e3
+    soc/TLSR952X/pinmux/layout_qfn56.yaml: a25546575127d17b820d13e3a96656602d9828210d41c9d68bab28ecbe65fe0f
+    soc/TLSR952X/pinmux/layout_qfn88.yaml: 3433e18ddf714f23ad482742e6ff07ce3bf5e61820704e3367344c0a756e84fe
+    soc/TLSR952X/pinmux/pinmux.yaml: 327dd3844a338df71b0086acfae642c290cb680c6a2e75ce7c5abb43cb4bdf43
+    soc/TLSR952X/pinmux/pinmux_qfn40.yaml: 728d305638b8096cdb0d857cc8f0d45e953bbe030dd03aed009e102ba3ae6b55
+    soc/TLSR952X/pinmux/pinmux_qfn56.yaml: 053cfd2ace168eca74e7c707ec91cbaffa04c56a9c89858fdd5173b0868c622d
+    soc/TLSR952X/pinmux/pinmux_qfn88.yaml: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    soc/TLSR952X/properties/tlk_crypto.h: c191478e5694fd4125a0cf5908a7e7dd6c93695670556a6ff475ad5fdac14fe2
+    soc/TLSR952X/properties/tlk_rf.h: cb183408ee46cdff05b01b5ae15dc913e9a9e6032275f21654d83454138ab0a6
+    soc/TLSR952X/registers/tlk_adc_reg.h: fe42d22c3410839605778c539fab42620cdbc430a0328ada1ed34a84bc637a1a
+    soc/TLSR952X/registers/tlk_aes.h: 9fc1a6c9a3c3a30c20e45a88bb1c9158cdbb549ab994ebb4e88af423ac69f93c
+    soc/TLSR952X/registers/tlk_aes_reg.h: 0a07c13b4a0f3d7afd1a96620ed9a731b5bc94804242e7ea6e200967da04ff04
+    soc/TLSR952X/registers/tlk_analog_reg.h: b476d40bc8b407e93175182ffbb6477a2ed241dc984fda5b7ba3372581c32f6b
+    soc/TLSR952X/registers/tlk_audio_reg.h: 3aad08431176ec7e9d8f9315920e826e00ee6096af46f38e5161bd0d551b5798
+    soc/TLSR952X/registers/tlk_codec_0581_reg.h: 027479a8834bb7266379ec5146bbf879db8314d657085e231740a387304b0a11
+    soc/TLSR952X/registers/tlk_core_reg.h: 902da602b60b1b5320e9fe81eb84df456da268cd00ba371fc047a8a464bf9fe7
+    soc/TLSR952X/registers/tlk_mspi.h: 7bbbf91b8cfffd0c9cea5e2f78cff550db9abb35653869bc94e35a49cfae34c3
+    soc/TLSR952X/registers/tlk_mspi_reg.h: 3fa283f608ba5b86bd8865dcf224276b6492951a657cfe946c14725798cc8ff1
+    soc/TLSR952X/registers/tlk_pke.h: 53726ccbc526ebd9c0dbf06dc9c0d70611e76bef02ead2c1a97b0986031e1647
+    soc/TLSR952X/registers/tlk_pke_reg.h: 84ab597c97418a7a1ac251127193d10e8f94563574c0c6f13e0dd47e6f421dd2
+    soc/TLSR952X/registers/tlk_pwm.h: 2243fb1bf08f6d64e14a1422cec2b43d885aa30ba2f7b33761fc6d8236756eb2
+    soc/TLSR952X/registers/tlk_qdec.h: 2de9cdd9373aaa06b2a77708d6778e1c496a0401cee6714a8790201a428275f6
+    soc/TLSR952X/registers/tlk_rf_reg.h: 201b1455979717fed7009382f05da4d1d4f9f1fc3b37e1051010d2c5a308af0e
+    soc/TLSR952X/registers/tlk_soc.h: 0df60a982dd53d8efa38a4bd2f2aac1ce5ca542960284a64f5262fd7fbf6e01d
+    soc/TLSR952X/registers/tlk_spi_reg.h: 049fa8f1b5c6c5e0c5230f6b692d639e400e8d05d9c768a123cc3b8187bf2b46
+    soc/TLSR952X/registers/tlk_timer_reg.h: 4972530072d20a67d7c74c10c2ec35a714cdde893db70a017f1e8304880f62dc
+    soc/TLSR952X/registers/tlk_trng_reg.h: 7ef1fea91000f4684ac7f271df3ec8c0f1229c1b15ee7e61f05a7fb6abc7664f
+    soc/TLSR952X/registers/tlk_usb_reg.h: b951ad5503957de27b99fa278daeab904d5fc9e0d8ea4c99aaccb1a0dd4680d7
+    soc/TLSR952X/zephyr.cmake: 48b24cbc0d1c321791451c52c9f39e21cc59c28fe44a04453e88e8d699b2a757

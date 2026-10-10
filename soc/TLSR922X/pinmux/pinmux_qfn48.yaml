@@ -1,0 +1,17 @@
+pinmux:
+  port:
+    pb:
+      pins:
+        p3: delete
+        p4: delete
+        p5: delete
+        p6: delete
+        p7: delete
+    pd:
+      pins:
+        p3: delete
+        p4: delete
+        p5: delete
+        p6: delete
+        p7: delete
+    pf: delete

@@ -1,0 +1,29 @@
+choice TLK_SOC_SERIES_CHOICE
+
+config TLK_SOC_SERIES_TLSR922X
+    bool "TLSR922X"
+    select TLK_CORE_B92
+
+endchoice
+
+config TLK_SOC_SERIES
+    default "TLSR922X" if TLK_SOC_SERIES_TLSR922X
+
+
+if TLK_SOC_SERIES_TLSR922X
+
+choice
+    prompt "SoC"
+
+config TLK_SOC_TLSR9228H
+    bool "TLSR9228H"
+    select TLK_HAS_QFN48_CASE
+
+endchoice # SoC
+
+
+config TLK_SOC
+    string
+    default "TLSR9228H" if TLK_SOC_TLSR9228H
+
+endif
