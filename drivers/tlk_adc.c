@@ -289,6 +289,12 @@ static uint8_t tlk_adc_get_sample_status_dma(void)
 
 enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
 {
+
+    if (TLK_IS_DISABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
+    {
+        return TLK_ADC_UNSUPPORTED;
+    }
+
     tlk_adc_config = *cfg;
 
 #if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
@@ -349,7 +355,7 @@ enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
     }
 
     uint8_t differential_pin_num = UNISDK_ADC_GND_PIN_NUM;
-    if (cfg->is_differential)
+    if (TLK_IS_ENABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
     {
         differential_pin_num = tlk_adc_get_port_pin_num(cfg->differential_port_pin);
 
@@ -362,7 +368,7 @@ enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
     tlk_adc_set_diff_input(sampling_pin_num, differential_pin_num);
 
     tlk_adc_configure_pin(cfg->sampling_port_pin.port, cfg->sampling_port_pin.pin);
-    if (cfg->is_differential)
+    if (TLK_IS_ENABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
     {
         tlk_adc_configure_pin(cfg->differential_port_pin.port, cfg->differential_port_pin.pin);
     }

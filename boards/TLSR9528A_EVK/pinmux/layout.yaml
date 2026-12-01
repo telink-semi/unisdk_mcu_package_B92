@@ -19,8 +19,13 @@
 #              kind: gpio   + port_pin (e.g. PB2) - selectable, same pin as
 #                                                   in the SoC view
 #                    power  + label (e.g. 3V3)
-#                    ground + label (e.g. GND)
+#                    ground   shown as GND
 #                    nc       not connected
+#                    peripheral + alias (e.g. led_0) - an on-board part
+#                             (LED, key, USB port line) wired to the pinmux
+#                             alias of that name in function.yaml; joined to
+#                             the pad of the pin the alias is bound to.
+#                             Optional label, shown instead of the alias.
 outline:
   - [0, 0]
   - [77, 0]
@@ -30,7 +35,7 @@ outline:
   - [0, 70]
 
 connectors:
-  - name: J7
+  - name: J3
     at: [6, 20] # x = actual x + 3
     rotation: 90
     pitch: 2.54
@@ -67,25 +72,25 @@ connectors:
       - { number: 29, kind: nc }
       - { number: 30, kind: nc }
 
-  - name: J6
+  - name: J5
     at: [61, 20] # x = actual x + 3
     rotation: 90
     pitch: 2.54
     pin_count: 36
     pins:
-      - { number: 1, kind: nc }
+      - { number: 1, kind: ground }
       - { number: 2, kind: gpio, port_pin: PC6 }
-      - { number: 3, kind: nc }
+      - { number: 3, kind: ground }
       - { number: 4, kind: gpio, port_pin: PC7 }
-      - { number: 5, kind: nc }
+      - { number: 5, kind: peripheral, alias: led_0 }
       - { number: 6, kind: gpio, port_pin: PD0 }
-      - { number: 7, kind: nc }
+      - { number: 7, kind: peripheral, alias: led_1 }
       - { number: 8, kind: gpio, port_pin: PD1 }
-      - { number: 9, kind: nc }
+      - { number: 9, kind: peripheral, alias: key_0 }
       - { number: 10, kind: gpio, port_pin: PD2 }
-      - { number: 11, kind: nc }
+      - { number: 11, kind: peripheral, alias: key_1 }
       - { number: 12, kind: gpio, port_pin: PD7 }
-      - { number: 13, kind: nc }
+      - { number: 13, kind: peripheral, alias: key_2 }
       - { number: 14, kind: gpio, port_pin: PD6 }
       - { number: 15, kind: nc }
       - { number: 16, kind: gpio, port_pin: PD5 }
@@ -93,19 +98,19 @@ connectors:
       - { number: 18, kind: gpio, port_pin: PD4 }
       - { number: 19, kind: nc }
       - { number: 20, kind: gpio, port_pin: PD3 }
-      - { number: 21, kind: nc }
+      - { number: 21, kind: ground }
       - { number: 22, kind: gpio, port_pin: PE0 }
-      - { number: 23, kind: nc }
+      - { number: 23, kind: ground }
       - { number: 24, kind: gpio, port_pin: PE1 }
-      - { number: 25, kind: nc }
+      - { number: 25, kind: ground }
       - { number: 26, kind: gpio, port_pin: PE2 }
-      - { number: 27, kind: nc }
+      - { number: 27, kind: ground }
       - { number: 28, kind: gpio, port_pin: PE3 }
       - { number: 29, kind: gpio, port_pin: PF6 }
       - { number: 30, kind: gpio, port_pin: PE4 }
       - { number: 31, kind: gpio, port_pin: PF7 }
       - { number: 32, kind: gpio, port_pin: PE5 }
-      - { number: 33, kind: nc }
+      - { number: 33, kind: peripheral, alias: led_2 }
       - { number: 34, kind: gpio, port_pin: PE6 }
-      - { number: 35, kind: nc }
+      - { number: 35, kind: peripheral, alias: led_3 }
       - { number: 36, kind: gpio, port_pin: PE7 }

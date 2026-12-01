@@ -3,11 +3,17 @@ choice TLK_SOC_SERIES_CHOICE
 config TLK_SOC_SERIES_TLSR952X
     bool "TLSR952X"
     select TLK_CORE_B92
-    
+
 endchoice
 
 config TLK_SOC_SERIES
     default "TLSR952X" if TLK_SOC_SERIES_TLSR952X
+
+config TLK_TOOLCHAIN
+    default "andes-riscv32-v5f-gcc14.2" if TLK_SOC_SERIES_TLSR952X
+
+config TLK_TOOLCHAIN_ZEPHYR
+    default "zephyr-riscv64-v0.17.0" if TLK_SOC_SERIES_TLSR952X
 
 
 if TLK_SOC_SERIES_TLSR952X
