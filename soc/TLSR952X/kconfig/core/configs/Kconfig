@@ -1,0 +1,30 @@
+menu "Common configuration"
+    rsource "Kconfig.common"
+endmenu
+
+
+menu "Drivers selection"
+
+rsource "Kconfig.adc"
+rsource "Kconfig.audio"
+rsource "Kconfig.clic"
+rsource "Kconfig.crypto"
+rsource "Kconfig.dma"
+rsource "Kconfig.gpio"
+rsource "Kconfig.i2c"
+rsource "Kconfig.i2s"
+rsource "Kconfig.mtimer"
+rsource "Kconfig.plic"
+rsource "Kconfig.pm"
+rsource "Kconfig.pmp"
+rsource "Kconfig.random"
+rsource "Kconfig.rf"
+rsource "Kconfig.spi"
+rsource "Kconfig.stimer"
+rsource "Kconfig.swi"
+rsource "Kconfig.trap"
+rsource "Kconfig.uart"
+rsource "Kconfig.usb"
+rsource "Kconfig.wdt"
+
+endmenu

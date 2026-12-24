@@ -8,6 +8,8 @@
 #include "registers/tlk_i2c.h"
 #include "system/debug/log/tlk_log.h"
 #include <string.h>
+#include "system/osal/tlk_osal_priv.h"
+#include "common/include/tlk_init.h"
 
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C_USE_DMA) || TLK_IS_ENABLED(CONFIG_TLK_I2C0_SLAVE)
 #include "core/include/tlk_plic.h"
@@ -131,6 +133,7 @@ struct tlk_i2c_device
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C_USE_PM_DEVICE)
     struct tlk_i2c_pm_device* retention;
 #endif
+    TLK_OSAL_PRIV_MUTEX_DEFINE(mutex);
 };
 
 #define TLK_DEFINE_I2C_DEVICE(num)                                                                 \
@@ -509,11 +512,64 @@ static enum tlk_i2c_status tlk_i2c1_master_read(tlk_i2c_address_t id, uint8_t* b
 
 #endif
 
+static enum tlk_i2c_status tlk_i2c_master_write_internal(struct tlk_i2c_device* dev,
+                                                         tlk_i2c_address_t id, uint8_t* buffer,
+                                                         uint32_t size)
+{
+    enum tlk_i2c_status status = TLK_I2C_UNSUPPORTED;
+
+#if TLK_IS_ENABLED(CONFIG_TLK_I2C0)
+    if (dev == &tlk_i2c0)
+    {
+        status = tlk_i2c0_master_write(id, buffer, size);
+    }
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_I2C1)
+    if (dev == &tlk_i2c1)
+    {
+        status = tlk_i2c1_master_write(id, buffer, size);
+    }
+#endif
+
+    return status;
+}
+
+static enum tlk_i2c_status tlk_i2c_master_read_internal(struct tlk_i2c_device* dev,
+                                                        tlk_i2c_address_t id, uint8_t* buffer,
+                                                        uint32_t size)
+{
+    enum tlk_i2c_status status = TLK_I2C_UNSUPPORTED;
+
+#if TLK_IS_ENABLED(CONFIG_TLK_I2C0)
+    if (dev == &tlk_i2c0)
+    {
+        status = tlk_i2c0_master_read(id, buffer, size);
+    }
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_I2C1)
+    if (dev == &tlk_i2c1)
+    {
+        status = tlk_i2c1_master_read(id, buffer, size);
+    }
+#endif
+
+    return status;
+}
+
 /* I2C driver API */
 
 enum tlk_i2c_status tlk_i2c_pinmux_configure(struct tlk_i2c_device*        dev,
                                              struct tlk_i2c_pinmux_config* config)
 {
+    if ((dev == NULL) || (config == NULL))
+    {
+        return TLK_I2C_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
+
     tlk_gpio_configure(
         config->scl_port_pin.port, config->scl_port_pin.pin, TLK_GPIO_INPUT_PULL_UP_10K);
     tlk_gpio_configure(
@@ -532,12 +588,20 @@ enum tlk_i2c_status tlk_i2c_pinmux_configure(struct tlk_i2c_device*        dev,
     }
 #endif
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
     return TLK_I2C_OK;
 }
 
 enum tlk_i2c_status tlk_i2c_master_configure(struct tlk_i2c_device*        dev,
                                              struct tlk_i2c_master_config* config)
 {
+    if ((dev == NULL) || (config == NULL) || !config->clock_speed)
+    {
+        return TLK_I2C_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
+
     uint8_t clock_speed = tlk_sys_clk->pclk * 1000 * 1000 / (4 * config->clock_speed);
 
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C0)
@@ -592,52 +656,53 @@ enum tlk_i2c_status tlk_i2c_master_configure(struct tlk_i2c_device*        dev,
     }
 #endif
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
     return TLK_I2C_OK;
 }
 
 enum tlk_i2c_status tlk_i2c_master_write(struct tlk_i2c_device* dev, tlk_i2c_address_t id,
                                          uint8_t* buffer, uint32_t size)
 {
-#if TLK_IS_ENABLED(CONFIG_TLK_I2C0)
-    if (dev == &tlk_i2c0)
+    if ((dev == NULL) || (buffer == NULL))
     {
-        return tlk_i2c0_master_write(id, buffer, size);
+        return TLK_I2C_INVALID_ARG;
     }
-#endif
 
-#if TLK_IS_ENABLED(CONFIG_TLK_I2C1)
-    if (dev == &tlk_i2c1)
-    {
-        return tlk_i2c1_master_write(id, buffer, size);
-    }
-#endif
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
 
-    return TLK_I2C_UNSUPPORTED;
+    enum tlk_i2c_status status = tlk_i2c_master_write_internal(dev, id, buffer, size);
+
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
+    return status;
 }
 
 enum tlk_i2c_status tlk_i2c_master_read(struct tlk_i2c_device* dev, tlk_i2c_address_t id,
                                         uint8_t* buffer, uint32_t size)
 {
-#if TLK_IS_ENABLED(CONFIG_TLK_I2C0)
-    if (dev == &tlk_i2c0)
+    if ((dev == NULL) || (buffer == NULL))
     {
-        return tlk_i2c0_master_read(id, buffer, size);
+        return TLK_I2C_INVALID_ARG;
     }
-#endif
 
-#if TLK_IS_ENABLED(CONFIG_TLK_I2C1)
-    if (dev == &tlk_i2c1)
-    {
-        return tlk_i2c1_master_read(id, buffer, size);
-    }
-#endif
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
 
-    return TLK_I2C_UNSUPPORTED;
+    enum tlk_i2c_status status = tlk_i2c_master_read_internal(dev, id, buffer, size);
+
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
+    return status;
 }
 
 enum tlk_i2c_status tlk_i2c_master_xfer(struct tlk_i2c_device* dev, tlk_i2c_address_t id,
                                         struct tlk_i2c_message* messages, uint8_t count)
 {
+    // count 0 would leave send_stop cleared for the next transfers
+    if ((dev == NULL) || (messages == NULL) || !count)
+    {
+        return TLK_I2C_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
+
     enum tlk_i2c_status status = TLK_I2C_OK;
 
     dev->send_stop = 0;
@@ -651,11 +716,11 @@ enum tlk_i2c_status tlk_i2c_master_xfer(struct tlk_i2c_device* dev, tlk_i2c_addr
 
         if (messages[i].is_read)
         {
-            status = tlk_i2c_master_read(dev, id, messages[i].buffer, messages[i].size);
+            status = tlk_i2c_master_read_internal(dev, id, messages[i].buffer, messages[i].size);
         }
         else
         {
-            status = tlk_i2c_master_write(dev, id, messages[i].buffer, messages[i].size);
+            status = tlk_i2c_master_write_internal(dev, id, messages[i].buffer, messages[i].size);
         }
 
         if (status != TLK_I2C_OK)
@@ -665,12 +730,20 @@ enum tlk_i2c_status tlk_i2c_master_xfer(struct tlk_i2c_device* dev, tlk_i2c_addr
         }
     }
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
     return status;
 }
 
 enum tlk_i2c_status tlk_i2c_master_set_timeout(struct tlk_i2c_device* dev, uint32_t timeout_us)
 {
+    if (dev == NULL)
+    {
+        return TLK_I2C_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
     dev->master.timeout_us = timeout_us;
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
 
     return TLK_I2C_OK;
 }
@@ -678,9 +751,20 @@ enum tlk_i2c_status tlk_i2c_master_set_timeout(struct tlk_i2c_device* dev, uint3
 enum tlk_i2c_status tlk_i2c_slave_configure(__unused struct tlk_i2c_device*       dev,
                                             __unused struct tlk_i2c_slave_config* config)
 {
+    if ((dev == NULL) || (config == NULL))
+    {
+        return TLK_I2C_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->mutex, TLK_OSAL_MAX_DELAY);
+
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C0_SLAVE)
     if (dev == &tlk_i2c0)
     {
+        // The mutex doesn't stop the IRQ: keep the slave handling from running on a half-written
+        // configuration. Enabled again at the end
+        tlk_plic_interrupt_disable(UNISDK_PLIC_IRQ_NUM_I2C);
+
         tlk_reset_reg.reset0_bit.i2c    = 1;
         tlk_clock_reg.clock_en0_bit.i2c = 1;
 
@@ -691,11 +775,12 @@ enum tlk_i2c_status tlk_i2c_slave_configure(__unused struct tlk_i2c_device*     
 
         tlk_i2c0_irq_enable(TLK_I2C0_RX_BUF_IRQ | TLK_I2C0_RX_END_IRQ | TLK_I2C0_TX_END_IRQ |
                             TLK_I2C0_SLAVE_WR_IRQ);
-        tlk_plic_interrupt_enable(UNISDK_PLIC_IRQ_NUM_I2C);
 
         tlk_i2c0_reg.control3_bit.slave_clk_stretch_en = config->stretch_en;
 
         tlk_i2c0.role = TLK_I2C_SLAVE;
+
+        tlk_plic_interrupt_enable(UNISDK_PLIC_IRQ_NUM_I2C);
 
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C0_PM_DEVICE)
         if (tlk_i2c0.retention != NULL)
@@ -704,14 +789,36 @@ enum tlk_i2c_status tlk_i2c_slave_configure(__unused struct tlk_i2c_device*     
         }
 #endif
 
+        TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
         return TLK_I2C_OK;
     }
 #endif
 
-    TLK_LOG_WARN(i2c_driver, "tlk_i2c_slave_configure has been called on the unsupported device.");
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->mutex);
 
+    // Logged without the device mutex: the log may block on the OS
+    TLK_LOG_WARN(i2c_driver, "tlk_i2c_slave_configure has been called on the unsupported device.");
     return TLK_I2C_UNSUPPORTED;
 }
+
+#if TLK_IS_ENABLED(CONFIG_TLK_I2C0_SLAVE)
+// The slave buffers are pairs (pointer + size) read by the IRQ handler: masks the I2C IRQ, so it
+// never sees a new pointer with an old size. Works from the slave event handler too
+static bool tlk_i2c0_slave_irq_lock(void)
+{
+    bool enabled = tlk_plic_interrupt_is_enabled(UNISDK_PLIC_IRQ_NUM_I2C);
+    tlk_plic_interrupt_disable(UNISDK_PLIC_IRQ_NUM_I2C);
+    return enabled;
+}
+
+static void tlk_i2c0_slave_irq_unlock(bool enabled)
+{
+    if (enabled)
+    {
+        tlk_plic_interrupt_enable(UNISDK_PLIC_IRQ_NUM_I2C);
+    }
+}
+#endif
 
 enum tlk_i2c_status tlk_i2c_slave_set_rx(__unused struct tlk_i2c_device* dev,
                                          __unused uint8_t* buffer, __unused uint32_t size)
@@ -719,8 +826,12 @@ enum tlk_i2c_status tlk_i2c_slave_set_rx(__unused struct tlk_i2c_device* dev,
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C0_SLAVE)
     if (dev == &tlk_i2c0)
     {
+        bool irq_enabled = tlk_i2c0_slave_irq_lock();
+
         tlk_i2c0_slave.rx_buffer      = buffer;
         tlk_i2c0_slave.rx_buffer_size = size;
+
+        tlk_i2c0_slave_irq_unlock(irq_enabled);
 
         return TLK_I2C_OK;
     }
@@ -735,8 +846,12 @@ enum tlk_i2c_status tlk_i2c_slave_set_tx(__unused struct tlk_i2c_device* dev,
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C0_SLAVE)
     if (dev == &tlk_i2c0)
     {
+        bool irq_enabled = tlk_i2c0_slave_irq_lock();
+
         tlk_i2c0_slave.tx_buffer      = buffer;
         tlk_i2c0_slave.tx_buffer_size = size;
+
+        tlk_i2c0_slave_irq_unlock(irq_enabled);
 
         return TLK_I2C_OK;
     }
@@ -872,6 +987,11 @@ TLK_PLIC_ISR_REGISTER(tlk_i2c_irq_handle, UNISDK_PLIC_IRQ_NUM_I2C)
 #endif
 
 #endif
+
+TLK_OSAL_PRIV_INIT(tlk_i2c) {
+    TLK_IF_ENABLED(CONFIG_TLK_I2C0, (TLK_OSAL_PRIV_MUTEX_ASSIGN(tlk_i2c0.mutex)));
+    TLK_IF_ENABLED(CONFIG_TLK_I2C1, (TLK_OSAL_PRIV_MUTEX_ASSIGN(tlk_i2c1.mutex)));
+}
 
 #if TLK_IS_ENABLED(CONFIG_TLK_I2C_USE_PM_DEVICE)
 

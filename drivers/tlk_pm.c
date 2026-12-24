@@ -2,10 +2,12 @@
 #include "common/include/tlk_init.h"
 #include "core/include/tlk_analog.h"
 #include "core/include/tlk_core.h"
+#include "core/include/tlk_plic.h"
 #include "core/include/tlk_stimer.h"
 #include "properties/tlk_plic.h"
 #include "properties/tlk_pm.h"
 #include "registers/tlk_analog.h"
+#include "system/osal/tlk_osal_priv.h"
 
 static volatile struct
 {
@@ -176,14 +178,15 @@ tlk_pm_sleep(enum tlk_pm_sleep_mode mode, struct tlk_pm_sleep_tick duration_tick
      * Interrupts stay disabled from the prevent checks to the end of the restore, so an interrupt
      * can't change the prevent state after the check, and nothing runs before the restore hooks
      * recover the system (e.g. the MTIMER). The restore hooks run with interrupts disabled as well.
+     * A counted critical section: the hooks call driver APIs that take the OS mutexes.
      */
-    uint32_t irq = tlk_core_interrupt_disable();
+    uint32_t irq = TLK_OSAL_PRIV_CRITICAL_ENTER();
 
     status = tlk_pm_check_allowed(&mode, &did_fallback_to_suspend);
 
     if (status != TLK_PM_SLEEP_OK)
     {
-        tlk_core_interrupt_restore(irq);
+        TLK_OSAL_PRIV_CRITICAL_EXIT(irq);
         return status;
     }
 
@@ -219,11 +222,16 @@ tlk_pm_sleep(enum tlk_pm_sleep_mode mode, struct tlk_pm_sleep_tick duration_tick
             status = tlk_pm_sleep_impl(mode, &duration_ticks);
 
             /* If the reboot did not happen for some reason, we will continue from here */
+            tlk_perform_after_sleep();
         }
         else
         {
             /* Restore the context */
             tlk_perform_after_sleep();
+            /* tlk_pm_sleep_impl() saved and cleared all PLIC IRQ enables before WFI, and
+             * the retention wake path skips its post-WFI tail. Restore them here, otherwise
+             * no peripheral IRQ (including the BLE systimer) ever fires after the wakeup. */
+            tlk_plic_postprocess_irqs_for_wfi();
 
             status = TLK_PM_SLEEP_OK;
         }
@@ -238,7 +246,7 @@ tlk_pm_sleep(enum tlk_pm_sleep_mode mode, struct tlk_pm_sleep_tick duration_tick
 
     TLK_ENABLE_BTB;
 
-    tlk_core_interrupt_restore(irq);
+    TLK_OSAL_PRIV_CRITICAL_EXIT(irq);
 
     if (did_fallback_to_suspend)
     {

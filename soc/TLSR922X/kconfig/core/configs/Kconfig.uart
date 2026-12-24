@@ -1,0 +1,466 @@
+menuconfig TLK_UART
+    bool "UART"
+    select TLK_GPIO
+
+
+if TLK_UART
+
+config TLK_UART_USE_DEVICE
+    def_bool n
+
+config TLK_UART_USE_PM_DEVICE
+    bool
+
+
+
+menuconfig TLK_UART0
+    bool "Enable UART0" if y
+    select TLK_UART_USE_DEVICE
+
+
+if TLK_UART0
+
+menuconfig TLK_UART0_AUTO_CONFIG
+    bool "Configure automatically"
+    select TLK_UART0_TX_RESERVE_PINMUX if TLK_UART_USE_TX
+    select TLK_UART0_RX_RESERVE_PINMUX if TLK_UART_USE_RX
+
+
+if TLK_UART0_AUTO_CONFIG
+
+config TLK_UART0_AC_BAUDRATE
+    int "Baudrate"
+    default 115200
+
+
+choice
+    prompt "Parity"
+    default TLK_UART0_AC_PARITY_NONE
+
+config TLK_UART0_AC_PARITY_NONE
+    bool "None"
+
+config TLK_UART0_AC_PARITY_EVEN
+    bool "Even"
+
+config TLK_UART0_AC_PARITY_ODD
+    bool "Odd"
+
+endchoice # Parity
+
+
+config TLK_UART0_AC_PARITY
+    string
+    default "TLK_UART_PARITY_NONE" if TLK_UART0_AC_PARITY_NONE
+    default "TLK_UART_PARITY_EVEN" if TLK_UART0_AC_PARITY_EVEN
+    default "TLK_UART_PARITY_ODD" if TLK_UART0_AC_PARITY_ODD
+
+
+choice
+    prompt "Stop bit"
+    default TLK_UART0_AC_STOP_BIT_ONE
+
+config TLK_UART0_AC_STOP_BIT_ONE
+    bool "One"
+
+config TLK_UART0_AC_STOP_BIT_ONE_DOT_FIVE
+    bool "One dot five"
+
+config TLK_UART0_AC_STOP_BIT_TWO
+    bool "Two"
+
+endchoice # Stop bit
+
+
+config TLK_UART0_AC_STOP_BIT
+    string
+    default "TLK_UART_STOP_BIT_ONE" if TLK_UART0_AC_STOP_BIT_ONE
+    default "TLK_UART_STOP_BIT_ONE_DOT_FIVE" if TLK_UART0_AC_STOP_BIT_ONE_DOT_FIVE
+    default "TLK_UART_STOP_BIT_TWO" if TLK_UART0_AC_STOP_BIT_TWO
+
+
+config TLK_UART0_AC_FC_RTS
+    bool "Start RTS"
+    depends on TLK_UART_FC_RTS
+    select TLK_UART0_FC_RTS_RESERVE_PINMUX
+
+
+if TLK_UART0_AC_FC_RTS
+
+choice
+    prompt "RTS polarity"
+    default TLK_UART0_AC_FC_RTS_POLARITY_LOW
+
+config TLK_UART0_AC_FC_RTS_POLARITY_LOW
+    bool "Low"
+
+config TLK_UART0_AC_FC_RTS_POLARITY_HIGH
+    bool "High"
+
+endchoice # RTS polarity
+
+
+config TLK_UART0_AC_FC_RTS_POLARITY
+    string
+    default "TLK_UART_ACTIVE_LOW" if TLK_UART0_AC_FC_RTS_POLARITY_LOW
+    default "TLK_UART_ACTIVE_HIGH" if TLK_UART0_AC_FC_RTS_POLARITY_HIGH
+
+endif # TLK_UART0_AC_FC_RTS
+
+
+config TLK_UART0_AC_FC_CTS
+    bool "Start CTS"
+    depends on TLK_UART_FC_CTS
+    select TLK_UART0_FC_CTS_RESERVE_PINMUX
+
+
+if TLK_UART0_AC_FC_CTS
+
+choice
+    prompt "CTS polarity"
+    default TLK_UART0_AC_FC_CTS_POLARITY_LOW
+
+config TLK_UART0_AC_FC_CTS_POLARITY_LOW
+    bool "Low"
+
+config TLK_UART0_AC_FC_CTS_POLARITY_HIGH
+    bool "High"
+
+endchoice # CTS polarity
+
+
+config TLK_UART0_AC_FC_CTS_POLARITY
+    string
+    default "TLK_UART_ACTIVE_LOW" if TLK_UART0_AC_FC_CTS_POLARITY_LOW
+    default "TLK_UART_ACTIVE_HIGH" if TLK_UART0_AC_FC_CTS_POLARITY_HIGH
+
+endif # TLK_UART0_AC_FC_CTS
+
+endif # UART0_AUTO_CONFIG
+
+
+menu "Pinmux reservation"
+
+config TLK_UART0_TX_RESERVE_PINMUX
+    bool "Reserve TX pin"
+    default n
+    depends on TLK_UART_USE_TX
+
+config TLK_UART0_RX_RESERVE_PINMUX
+    bool "Reserve RX pin"
+    default n
+    depends on TLK_UART_USE_RX
+
+config TLK_UART0_FC_RTS_RESERVE_PINMUX
+    bool "Reserve RTS pin"
+    default n
+    depends on TLK_UART_FC_RTS
+
+config TLK_UART0_FC_CTS_RESERVE_PINMUX
+    bool "Reserve CTS pin"
+    default n
+    depends on TLK_UART_FC_CTS
+
+endmenu
+
+
+
+if TLK_PM
+
+config TLK_UART0_PM_DEVICE
+    bool "Enable PM Support"
+    default y
+    select TLK_UART_USE_PM_DEVICE
+
+config TLK_UART0_PREVENT_SLEEP
+    bool "Prevent sleep if busy"
+
+endif # TLK_PM
+
+endif # TLK_UART0
+
+menuconfig TLK_UART1
+    bool "Enable UART1" if y
+    select TLK_UART_USE_DEVICE
+
+
+if TLK_UART1
+
+menuconfig TLK_UART1_AUTO_CONFIG
+    bool "Configure automatically"
+    select TLK_UART1_TX_RESERVE_PINMUX if TLK_UART_USE_TX
+    select TLK_UART1_RX_RESERVE_PINMUX if TLK_UART_USE_RX
+
+
+if TLK_UART1_AUTO_CONFIG
+
+config TLK_UART1_AC_BAUDRATE
+    int "Baudrate"
+    default 115200
+
+
+choice
+    prompt "Parity"
+    default TLK_UART1_AC_PARITY_NONE
+
+config TLK_UART1_AC_PARITY_NONE
+    bool "None"
+
+config TLK_UART1_AC_PARITY_EVEN
+    bool "Even"
+
+config TLK_UART1_AC_PARITY_ODD
+    bool "Odd"
+
+endchoice # Parity
+
+
+config TLK_UART1_AC_PARITY
+    string
+    default "TLK_UART_PARITY_NONE" if TLK_UART1_AC_PARITY_NONE
+    default "TLK_UART_PARITY_EVEN" if TLK_UART1_AC_PARITY_EVEN
+    default "TLK_UART_PARITY_ODD" if TLK_UART1_AC_PARITY_ODD
+
+
+choice
+    prompt "Stop bit"
+    default TLK_UART1_AC_STOP_BIT_ONE
+
+config TLK_UART1_AC_STOP_BIT_ONE
+    bool "One"
+
+config TLK_UART1_AC_STOP_BIT_ONE_DOT_FIVE
+    bool "One dot five"
+
+config TLK_UART1_AC_STOP_BIT_TWO
+    bool "Two"
+
+endchoice # Stop bit
+
+
+config TLK_UART1_AC_STOP_BIT
+    string
+    default "TLK_UART_STOP_BIT_ONE" if TLK_UART1_AC_STOP_BIT_ONE
+    default "TLK_UART_STOP_BIT_ONE_DOT_FIVE" if TLK_UART1_AC_STOP_BIT_ONE_DOT_FIVE
+    default "TLK_UART_STOP_BIT_TWO" if TLK_UART1_AC_STOP_BIT_TWO
+
+
+config TLK_UART1_AC_FC_RTS
+    bool "Start RTS"
+    depends on TLK_UART_FC_RTS
+    select TLK_UART1_FC_RTS_RESERVE_PINMUX
+
+
+if TLK_UART1_AC_FC_RTS
+
+choice
+    prompt "RTS polarity"
+    default TLK_UART1_AC_FC_RTS_POLARITY_LOW
+
+config TLK_UART1_AC_FC_RTS_POLARITY_LOW
+    bool "Low"
+
+config TLK_UART1_AC_FC_RTS_POLARITY_HIGH
+    bool "High"
+
+endchoice # RTS polarity
+
+
+config TLK_UART1_AC_FC_RTS_POLARITY
+    string
+    default "TLK_UART_ACTIVE_LOW" if TLK_UART1_AC_FC_RTS_POLARITY_LOW
+    default "TLK_UART_ACTIVE_HIGH" if TLK_UART1_AC_FC_RTS_POLARITY_HIGH
+
+endif # TLK_UART1_AC_FC_RTS
+
+
+config TLK_UART1_AC_FC_CTS
+    bool "Start CTS"
+    depends on TLK_UART_FC_CTS
+    select TLK_UART1_FC_CTS_RESERVE_PINMUX
+
+
+if TLK_UART1_AC_FC_CTS
+
+choice
+    prompt "CTS polarity"
+    default TLK_UART1_AC_FC_CTS_POLARITY_LOW
+
+config TLK_UART1_AC_FC_CTS_POLARITY_LOW
+    bool "Low"
+
+config TLK_UART1_AC_FC_CTS_POLARITY_HIGH
+    bool "High"
+
+endchoice # CTS polarity
+
+
+config TLK_UART1_AC_FC_CTS_POLARITY
+    string
+    default "TLK_UART_ACTIVE_LOW" if TLK_UART1_AC_FC_CTS_POLARITY_LOW
+    default "TLK_UART_ACTIVE_HIGH" if TLK_UART1_AC_FC_CTS_POLARITY_HIGH
+
+endif # TLK_UART1_AC_FC_CTS
+
+endif # UART1_AUTO_CONFIG
+
+
+menu "Pinmux reservation"
+
+config TLK_UART1_TX_RESERVE_PINMUX
+    bool "Reserve TX pin"
+    default n
+    depends on TLK_UART_USE_TX
+
+config TLK_UART1_RX_RESERVE_PINMUX
+    bool "Reserve RX pin"
+    default n
+    depends on TLK_UART_USE_RX
+
+config TLK_UART1_FC_RTS_RESERVE_PINMUX
+    bool "Reserve RTS pin"
+    default n
+    depends on TLK_UART_FC_RTS
+
+config TLK_UART1_FC_CTS_RESERVE_PINMUX
+    bool "Reserve CTS pin"
+    default n
+    depends on TLK_UART_FC_CTS
+
+endmenu
+
+
+
+if TLK_PM
+
+config TLK_UART1_PM_DEVICE
+    bool "Enable PM Support"
+    default y
+    select TLK_UART_USE_PM_DEVICE
+
+config TLK_UART1_PREVENT_SLEEP
+    bool "Prevent sleep if busy"
+
+endif # TLK_PM
+
+endif # TLK_UART1
+
+
+menu "Common"
+    depends on TLK_UART_USE_DEVICE
+
+config TLK_UART_USE_TX
+    bool
+
+config TLK_UART_USE_RX
+    bool
+
+# TLK_UART_USE_IRQ - at least one async mode (Interrupt or DMA) is enabled for TX or RX
+# TLK_UART_USE_DMA - at least one DMA mode is enabled for TX or RX
+config TLK_UART_USE_IRQ
+    bool
+
+config TLK_UART_USE_DMA
+    bool
+
+menu "TX modes"
+
+
+config TLK_UART_TX_USE_IRQ
+    bool
+    select TLK_UART_USE_IRQ
+
+
+config TLK_UART_TX_BLOCKING
+    bool "Blocking"
+    select TLK_UART_USE_TX
+    select TLK_API_TIME
+
+
+
+config TLK_UART_TX_IRQ
+    bool "Interrupt"
+    depends on TLK_PLIC
+    select TLK_UART_USE_TX
+    select TLK_UART_TX_USE_IRQ
+
+config TLK_UART_TX_DMA
+    bool "DMA"
+    depends on TLK_PLIC
+    depends on TLK_DMA
+    select TLK_UART_USE_TX
+    select TLK_UART_TX_USE_IRQ
+    select TLK_UART_USE_DMA
+
+config TLK_UART_TX_PANIC
+    bool "Panic"
+    select TLK_UART_USE_TX
+    select TLK_API_TIME
+
+endmenu # TX modes
+
+
+menu "RX modes"
+
+
+config TLK_UART_RX_USE_IRQ
+    bool
+    select TLK_UART_USE_IRQ
+
+
+config TLK_UART_RX_BLOCKING
+    bool "Blocking"
+    select TLK_UART_USE_RX
+    select TLK_API_TIME
+
+
+
+config TLK_UART_RX_IRQ
+    bool "Interrupt"
+    depends on TLK_PLIC
+    select TLK_UART_USE_RX
+    select TLK_UART_RX_USE_IRQ
+
+config TLK_UART_RX_IRQ_CYCLE
+    bool "Cycle buffer"
+    depends on TLK_UART_RX_IRQ
+
+config TLK_UART_RX_DMA
+    bool "DMA"
+    depends on TLK_PLIC
+    depends on TLK_DMA
+    depends on TLK_DMA_IRQ
+    select TLK_UART_USE_RX
+    select TLK_UART_RX_USE_IRQ
+    select TLK_UART_USE_DMA
+
+endmenu # RX modes
+
+
+menu "Flow control"
+    visible if y
+
+config TLK_UART_FC_RTS
+    bool "Enable RTS"
+    depends on TLK_UART_USE_RX
+
+
+
+config TLK_UART_FC_RTS_TRIG_LEVEL
+    int "RTS trig level"
+    default 5
+    range 1 8
+    depends on TLK_UART_FC_RTS
+
+
+config TLK_UART_FC_CTS
+    bool "Enable CTS"
+    depends on TLK_UART_USE_TX
+
+endmenu # Flow control
+
+endmenu # Common
+
+endif # TLK_UART
+
+

@@ -1,0 +1,189 @@
+menuconfig TLK_DEBUG_LOG_CONSOLE
+    bool "Enable console debug interface"
+    select TLK_MTIMER
+
+if TLK_DEBUG_LOG_CONSOLE
+
+# --------------------------------------------------------------------------
+# Main settings
+# --------------------------------------------------------------------------
+
+choice
+    prompt "Log interface"
+    default TLK_DEBUG_LOG_INTERFACE_NONE
+
+config TLK_DEBUG_LOG_INTERFACE_NONE
+    bool "None"
+
+config TLK_DEBUG_LOG_INTERFACE_UART
+    bool "UART"
+    select TLK_UART
+    select TLK_UART_TX_BLOCKING
+
+config TLK_DEBUG_LOG_INTERFACE_USB
+    bool "USB"
+    select TLK_USB
+    select TLK_TINY_USB
+    select TLK_USB_CLASS_CDC
+    select TLK_TINY_USB_TASK if TLK_OS
+
+endchoice # Log interface
+
+
+choice
+    prompt "Log level"
+    default TLK_DEBUG_LOG_LEVEL_NONE
+
+config TLK_DEBUG_LOG_LEVEL_NONE
+    bool "None"
+
+config TLK_DEBUG_LOG_LEVEL_PANIC
+    bool "Panic"
+
+config TLK_DEBUG_LOG_LEVEL_ERROR
+    bool "Error"
+
+config TLK_DEBUG_LOG_LEVEL_WARN
+    bool "Warn"
+
+config TLK_DEBUG_LOG_LEVEL_INFO
+    bool "Info"
+
+config TLK_DEBUG_LOG_LEVEL_DEBUG
+    bool "Debug"
+
+endchoice # Log level
+
+config TLK_DEBUG_LOG_LEVEL
+    int
+    default 0 if TLK_DEBUG_LOG_LEVEL_NONE
+    default 1 if TLK_DEBUG_LOG_LEVEL_PANIC
+    default 2 if TLK_DEBUG_LOG_LEVEL_ERROR
+    default 3 if TLK_DEBUG_LOG_LEVEL_WARN
+    default 4 if TLK_DEBUG_LOG_LEVEL_INFO
+    default 5 if TLK_DEBUG_LOG_LEVEL_DEBUG
+
+
+choice
+    prompt "Log priority"
+    default TLK_DEBUG_LOG_PRIO_QUEUED if TLK_OS
+    default TLK_DEBUG_LOG_PRIO_IMMEDIATE
+
+config TLK_DEBUG_LOG_PRIO_QUEUED
+    bool "Queued (ring buffer)"
+    help
+        Logs are formatted into a queue and sent later by the flush.
+        With an OS, the flush runs in a dedicated log task.
+
+config TLK_DEBUG_LOG_PRIO_IMMEDIATE
+    bool "Immediate (blocking mode)"
+    depends on !TLK_DEBUG_LOG_INTERFACE_USB
+    help
+        Logs are sent by the caller before the log call returns.
+        With an OS, the callers are serialized by a mutex, so don't log from ISRs.
+
+endchoice # Log priority
+
+# --------------------------------------------------------------------------
+# Inferface-dependent settings
+# --------------------------------------------------------------------------
+
+if TLK_DEBUG_LOG_INTERFACE_UART
+
+choice
+    prompt "Debug UART number"
+
+config TLK_DEBUG_LOG_UART0
+    bool "UART0"
+    select TLK_UART0
+    select TLK_UART0_AUTO_CONFIG
+    imply TLK_UART0_PM_DEVICE
+config TLK_DEBUG_LOG_UART1
+    bool "UART1"
+    select TLK_UART1
+    select TLK_UART1_AUTO_CONFIG
+    imply TLK_UART1_PM_DEVICE
+
+endchoice # Debug UART number
+
+config TLK_DEBUG_UART
+    string
+    default "tlk_uart0" if TLK_DEBUG_LOG_UART0
+    default "tlk_uart1" if TLK_DEBUG_LOG_UART1
+
+endif # TLK_DEBUG_LOG_INTERFACE_UART
+
+# --------------------------------------------------------------------------
+# Additional settings
+# --------------------------------------------------------------------------
+
+# TODO
+# config TLK_DEBUG_LOG_CONSOLE_ENABLE_CTRL_CALLBACK
+#     bool "Enable ctrl command reception from host"
+
+config TLK_DEBUG_LOG_COLORING
+    bool "Enable log coloring"
+    default y
+    help
+        Enable ANSI color codes on the log level tag;
+        disable for receivers that don't support ANSI escapes
+
+config TLK_DEBUG_LOG_FROM_ISR
+    bool "Allow logs from ISR"
+    depends on TLK_PLIC
+    depends on TLK_DEBUG_LOG_PRIO_QUEUED
+
+config TLK_DEBUG_LOG_PANIC
+    bool "Enable panic logs"
+    default y
+    select TLK_UART_TX_PANIC
+    depends on TLK_DEBUG_LOG_INTERFACE_UART # TODO: may need to provide it for USB as well
+    help
+        Synchronous output for fatal paths (exceptions, OS hooks, asserts)
+
+config TLK_DEBUG_LOG_BUFFER_SIZE
+    int "Log buffer size"
+    default 256
+    range 32 4096
+
+config TLK_DEBUG_LOG_QUEUE_SIZE
+    int "Log queue size"
+    default 10
+    range 2 65535
+    depends on TLK_DEBUG_LOG_PRIO_QUEUED
+
+config TLK_DEBUG_LOG_FLUSH_PERIOD
+    int "Log flush period [ms]"
+    default 200
+    depends on TLK_DEBUG_LOG_PRIO_QUEUED && TLK_TASK_PLANNER_MODE_SCHEDULER
+
+if TLK_DEBUG_LOG_PRIO_QUEUED && TLK_OS
+
+config TLK_DEBUG_LOG_TASK_STACK_SIZE
+    int "Log task stack size [bytes]"
+    default 2560
+    help
+        Stack of the task that flushes the log queue. It formats the prefixes (snprintf)
+        and calls the log interface. The newlib printf core alone takes about 1.5 KB
+        (__printf_impl frame), plus the saved task context.
+
+config TLK_DEBUG_LOG_TASK_PRIORITY
+    int "Log task priority"
+    default 1
+    help
+        Native OS priority of the log task. It runs only when the queue isn't empty,
+        so keep it low (just above the idle task) to not delay the application.
+
+endif
+
+endif # TLK_DEBUG_LOG_CONSOLE
+
+if !TLK_DEBUG_LOG_CONSOLE
+
+config TLK_DEBUG_LOG_LEVEL
+    int
+    default 0
+    help
+        Provide value for consistency in header
+
+endif

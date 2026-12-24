@@ -1,0 +1,40 @@
+
+menuconfig TLK_PLIC
+    bool "PLIC"
+
+
+if TLK_PLIC
+
+config TLK_PLIC_VECTOR_MODE
+    bool "Enable vector mode"
+    default y
+    depends on !TLK_OS || TLK_OS_HAS_PLIC_VECTOR_MODE
+
+
+menu "Interrupts nesting"
+    depends on !TLK_OS || TLK_OS_HAS_IRQ_NESTING
+
+config TLK_PLIC_USE_NEST
+    bool
+    default n
+
+
+config TLK_PLIC_NEST_SWI
+    bool "Nest machine software interrupt (MSIE)"
+    select TLK_PLIC_USE_NEST
+    depends on TLK_SWI
+
+
+config TLK_PLIC_NEST_MTIMER
+    bool "Nest machine timer interrupt (MTIE)"
+    select TLK_PLIC_USE_NEST
+    depends on TLK_MTIMER_IRQ
+
+
+config TLK_PLIC_NEST_PLIC
+    bool "Nest external interrupts (MEIE)"
+    select TLK_PLIC_USE_NEST
+
+endmenu
+
+endif # TLK_PLIC

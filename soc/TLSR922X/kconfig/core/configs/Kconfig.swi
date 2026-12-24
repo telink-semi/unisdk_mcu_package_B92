@@ -1,0 +1,37 @@
+
+menuconfig TLK_SWI
+    bool "Software interrupt"
+    help
+      Machine software interrupt: the PLIC_SW on a PLIC core, msip and its
+      CLIC source on a CLIC core (e.g. the TL322X N22).
+
+
+if TLK_SWI
+
+# The nesting goes through mie, it's hardwired 0 in CLIC mode
+if !TLK_CLIC && (!TLK_OS || TLK_OS_HAS_IRQ_NESTING)
+
+config TLK_SWI_USE_NEST
+    bool
+    default n
+
+
+config TLK_SWI_NEST_SWI
+    bool "Nest machine software interrupt (MSIE)"
+    select TLK_SWI_USE_NEST
+
+
+config TLK_SWI_NEST_MTIMER
+    bool "Nest machine timer interrupt (MTIE)"
+    select TLK_SWI_USE_NEST
+    depends on TLK_MTIMER_IRQ
+
+
+config TLK_SWI_NEST_PLIC
+    bool "Nest external interrupts (MEIE)"
+    select TLK_SWI_USE_NEST
+    depends on TLK_PLIC
+
+endif # !TLK_CLIC && (!TLK_OS || TLK_OS_HAS_IRQ_NESTING)
+
+endif # TLK_SWI

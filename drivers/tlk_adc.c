@@ -10,6 +10,7 @@
 #include "registers/tlk_audio_reg.h"
 #include "registers/tlk_chip.h"
 #include "registers/tlk_gpio.h"
+#include "system/osal/tlk_osal_priv.h"
 
 #if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
 #include "core/include/tlk_dma.h"
@@ -68,9 +69,13 @@ enum tlk_adc_sample_cycle
     TLK_ADC_SAMPLE_CYC_48,
 };
 
-struct tlk_adc_config tlk_adc_config = {
-
+struct tlk_adc_device
+{
+    TLK_OSAL_PRIV_MUTEX_DEFINE(mutex);
 };
+
+struct tlk_adc_config tlk_adc_config = {};
+struct tlk_adc_device tlk_adc        = {};
 
 /* Helper functions */
 
@@ -285,31 +290,111 @@ static uint8_t tlk_adc_get_sample_status_dma(void)
 
 #endif
 
+static void tlk_adc_power_off(void)
+{
+    TLK_ANALOG_MODIFY(TLK_AREG_ADC_PGA, (value.bit.adc_pd = 1;));
+}
+
+#if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
+static enum tlk_adc_status tlk_adc_read_dma(uint16_t* buffer, uint32_t size)
+{
+    // A TC left from an earlier transfer would end the wait at once
+    tlk_dma_clr_tc_irq_status(TLK_BIT(tlk_adc_config.dma_channel));
+
+    tlk_dma_chn_transfer_configure(tlk_adc_config.dma_channel,
+                                   REG_AUDIO_FIFO_ADDR(TLK_AUDIO_FIFO),
+                                   (uint32_t) buffer,
+                                   size * sizeof(uint16_t));
+
+    tlk_dma_chn_transfer_start(tlk_adc_config.dma_channel);
+
+    // On timeout also stop the DMA, so it doesn't write the buffer later
+    TLK_WAIT_FOR_TRUE_OR_TIMEOUT((tlk_adc_get_sample_status_dma()),
+                                 (tlk_adc_config.timeout_us),
+                                 (tlk_adc_clr_sample_status_dma(); return TLK_ADC_TIMEOUT;))
+
+    tlk_adc_clr_sample_status_dma();
+
+    for (uint32_t i = 0; i < size; i++)
+    {
+        // 14 bit resolution, TLK_BIT(13) is sign bit, 1 means negative voltage in
+        // differential_mode
+        if (buffer[i] & TLK_BIT(13))
+        {
+            buffer[i] = 0;
+        }
+        else
+        {
+            buffer[i] = (buffer[i] & 0x1fff);
+        }
+    }
+
+    return TLK_ADC_OK;
+}
+#endif
+
+static enum tlk_adc_status tlk_adc_read_analog(uint16_t* buffer, uint32_t size)
+{
+    uint16_t adc_code = 0;
+
+    for (uint32_t i = 0; i < size; i++)
+    {
+        TLK_WAIT_FOR_TRUE_OR_TIMEOUT((TLK_ANALOG_READ(TLK_AREG_ADC_DATA_STATUS).bit.m_adc_valid),
+                                     (tlk_adc_config.timeout_us),
+                                     (return TLK_ADC_TIMEOUT;))
+
+        /* Lock ADC code in analog register */
+        TLK_ANALOG_MODIFY(TLK_AREG_ADC_DATA_SAMPLE, (value.bit.not_sample_data = 1;));
+
+        adc_code = tlk_analog_read_reg16(TLK_AREG_ADC_MISC);
+
+        TLK_ANALOG_MODIFY(TLK_AREG_ADC_DATA_SAMPLE, (value.bit.not_sample_data = 0;));
+
+        if (adc_code & TLK_BIT(13))
+        {
+            adc_code = 0;
+        }
+        else
+        {
+            adc_code &= 0x1FFF;
+        }
+
+        buffer[i] = adc_code;
+    }
+
+    return TLK_ADC_OK;
+}
+
 /* ADC driver API */
 
 enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
 {
+    if (cfg == NULL)
+    {
+        return TLK_ADC_INVALID_ARG;
+    }
 
     if (TLK_IS_DISABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
     {
         return TLK_ADC_UNSUPPORTED;
     }
 
-    tlk_adc_config = *cfg;
-
-#if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
-    if (cfg->dma_en)
+    uint8_t sampling_pin_num = tlk_adc_get_port_pin_num(cfg->sampling_port_pin);
+    if (sampling_pin_num == 0)
     {
-        tlk_adc_set_dma_config(cfg->dma_channel);
+        return TLK_ADC_UNSUPPORTED;
     }
-#endif
 
-    tlk_adc_disable();
-    tlk_adc_reset();
-    tlk_adc_en_clk();
-    tlk_adc_set_clk();
-    tlk_adc_set_ref_voltage(cfg->vref);
-    tlk_adc_set_scale_factor(cfg->prescale);
+    uint8_t differential_pin_num = UNISDK_ADC_GND_PIN_NUM;
+    if (TLK_IS_ENABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
+    {
+        differential_pin_num = tlk_adc_get_port_pin_num(cfg->differential_port_pin);
+
+        if (differential_pin_num == 0 || differential_pin_num == sampling_pin_num)
+        {
+            return TLK_ADC_UNSUPPORTED;
+        }
+    }
 
     uint8_t  adc_set;
     uint8_t  adc_sample_cycle;
@@ -341,29 +426,30 @@ enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
         return TLK_ADC_UNSUPPORTED;
     }
 
+    TLK_OSAL_PRIV_MUTEX_TAKE(tlk_adc.mutex, TLK_OSAL_MAX_DELAY);
+
+    tlk_adc_config = *cfg;
+
+#if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
+    if (cfg->dma_en)
+    {
+        tlk_adc_set_dma_config(cfg->dma_channel);
+    }
+#endif
+
+    tlk_adc_power_off();
+    tlk_adc_reset();
+    tlk_adc_en_clk();
+    tlk_adc_set_clk();
+    tlk_adc_set_ref_voltage(cfg->vref);
+    tlk_adc_set_scale_factor(cfg->prescale);
+
     tlk_adc_set_state_length(adc_capture, adc_set);
     tlk_adc_set_tsample_cycle(adc_sample_cycle);
 
     tlk_adc_set_resolution(cfg->resolution);
     tlk_adc_set_chn_en();
     tlk_adc_set_vbat_divider_off();
-
-    uint8_t sampling_pin_num = tlk_adc_get_port_pin_num(cfg->sampling_port_pin);
-    if (sampling_pin_num == 0)
-    {
-        return TLK_ADC_UNSUPPORTED;
-    }
-
-    uint8_t differential_pin_num = UNISDK_ADC_GND_PIN_NUM;
-    if (TLK_IS_ENABLED(CONFIG_TLK_ADC_DIFF_MODE) && cfg->is_differential)
-    {
-        differential_pin_num = tlk_adc_get_port_pin_num(cfg->differential_port_pin);
-
-        if (differential_pin_num == 0 || differential_pin_num == sampling_pin_num)
-        {
-            return TLK_ADC_UNSUPPORTED;
-        }
-    }
 
     tlk_adc_set_diff_input(sampling_pin_num, differential_pin_num);
 
@@ -375,81 +461,46 @@ enum tlk_adc_status tlk_adc_configure(struct tlk_adc_config* cfg)
 
     tlk_adc_power_on();
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(tlk_adc.mutex);
     return TLK_ADC_OK;
 }
 
 enum tlk_adc_status tlk_adc_read(uint16_t* buffer, uint32_t size)
 {
+    if ((buffer == NULL) || !size)
+    {
+        return TLK_ADC_INVALID_ARG;
+    }
+
+    TLK_OSAL_PRIV_MUTEX_TAKE(tlk_adc.mutex, TLK_OSAL_MAX_DELAY);
+
+    enum tlk_adc_status status;
+
 #if TLK_IS_ENABLED(CONFIG_TLK_ADC_DMA)
     if (tlk_adc_config.dma_en)
     {
-        tlk_dma_chn_transfer_configure(tlk_adc_config.dma_channel,
-                                       REG_AUDIO_FIFO_ADDR(TLK_AUDIO_FIFO),
-                                       (uint32_t) buffer,
-                                       size * sizeof(uint16_t));
-
-        tlk_dma_chn_transfer_start(tlk_adc_config.dma_channel);
-
-        TLK_WAIT_FOR_TRUE_OR_TIMEOUT((tlk_adc_get_sample_status_dma()),
-                                     (tlk_adc_config.timeout_us),
-                                     (return TLK_ADC_TIMEOUT;))
-
-        tlk_adc_clr_sample_status_dma();
-
-        for (uint32_t i = 0; i < size; i++)
-        {
-            // 14 bit resolution, TLK_BIT(13) is sign bit, 1 means negative voltage in
-            // differential_mode
-            if (buffer[i] & TLK_BIT(13))
-            {
-                buffer[i] = 0;
-            }
-            else
-            {
-                buffer[i] = (buffer[i] & 0x1fff);
-            }
-        }
-
-        return TLK_ADC_OK;
+        status = tlk_adc_read_dma(buffer, size);
     }
     else
 #endif
     {
-        uint16_t adc_code = 0;
-
-        for (uint32_t i = 0; i < size; i++)
-        {
-            TLK_WAIT_FOR_TRUE_OR_TIMEOUT(
-                (TLK_ANALOG_READ(TLK_AREG_ADC_DATA_STATUS).bit.m_adc_valid),
-                (tlk_adc_config.timeout_us),
-                (return TLK_ADC_TIMEOUT;))
-
-            /* Lock ADC code in analog register */
-            TLK_ANALOG_MODIFY(TLK_AREG_ADC_DATA_SAMPLE, (value.bit.not_sample_data = 1;));
-
-            adc_code = tlk_analog_read_reg16(TLK_AREG_ADC_MISC);
-
-            TLK_ANALOG_MODIFY(TLK_AREG_ADC_DATA_SAMPLE, (value.bit.not_sample_data = 0;));
-
-            if (adc_code & TLK_BIT(13))
-            {
-                adc_code = 0;
-            }
-            else
-            {
-                adc_code &= 0x1FFF;
-            }
-
-            buffer[i] = adc_code;
-        }
-
-        return TLK_ADC_OK;
+        status = tlk_adc_read_analog(buffer, size);
     }
+
+    TLK_OSAL_PRIV_MUTEX_GIVE(tlk_adc.mutex);
+    return status;
 }
 
 void tlk_adc_disable(void)
 {
-    TLK_ANALOG_MODIFY(TLK_AREG_ADC_PGA, (value.bit.adc_pd = 1;));
+    TLK_OSAL_PRIV_MUTEX_TAKE(tlk_adc.mutex, TLK_OSAL_MAX_DELAY);
+    tlk_adc_power_off();
+    TLK_OSAL_PRIV_MUTEX_GIVE(tlk_adc.mutex);
+}
+
+TLK_OSAL_PRIV_INIT(tlk_adc)
+{
+    TLK_OSAL_PRIV_MUTEX_ASSIGN(tlk_adc.mutex);
 }
 
 #if TLK_IS_ENABLED(CONFIG_TLK_ADC_PM_DEVICE)

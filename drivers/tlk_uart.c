@@ -5,6 +5,7 @@
 #include "core/include/tlk_gpio.h"
 #include "registers/tlk_chip.h"
 #include "registers/tlk_uart.h"
+#include "system/osal/tlk_osal_priv.h"
 
 #if TLK_IS_ENABLED(CONFIG_TLK_UART_TX_BLOCKING) || TLK_IS_ENABLED(CONFIG_TLK_UART_RX_BLOCKING) ||  \
     TLK_IS_ENABLED(CONFIG_TLK_UART_TX_PANIC)
@@ -138,6 +139,16 @@ struct tlk_uart_device
     const struct tlk_uart_cycle_buffer* volatile rx_cycle_buffs;
     volatile uint32_t rx_cycle_count;
     volatile uint32_t rx_cycle_index;
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_TX)
+    TLK_OSAL_PRIV_MUTEX_DEFINE(tx_mutex);
+    TLK_OSAL_PRIV_SEMAPHORE_DEFINE(tx_semaphore);
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_RX)
+    TLK_OSAL_PRIV_MUTEX_DEFINE(rx_mutex);
+    TLK_OSAL_PRIV_SEMAPHORE_DEFINE(rx_semaphore);
 #endif
 
     const uint8_t uart_num;
@@ -274,6 +285,85 @@ static void tlk_uart_irq_disable(struct tlk_uart_device* dev, enum tlk_uart_irq 
 }
 #endif
 /* ==== IRQ HELPERS ==== */
+
+/* ==== OS SYNC HELPERS ==== */
+/*
+ * tx_mutex / rx_mutex: serializes the API calls between tasks. Always given back before return.
+ * tx_semaphore / rx_semaphore: taken before a transfer starts and given back when it ends:
+ * by the caller for blocking transfers, by the ISR for async ones. A mutex
+ * can't do this, as only the task that took it may give it back.
+ * Lock order: mutex -> semaphore.
+ */
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_TX)
+static inline void tlk_uart_tx_unlock(struct tlk_uart_device* dev)
+{
+    (void) dev; // unused without OS
+    TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->tx_semaphore);
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->tx_mutex);
+}
+
+// For all TX calls. Waits on the mutex for other TX calls (blocking transfers included), but
+// not for a running async transfer, as it may never end (e.g. RX with no incoming data).
+static enum tlk_uart_status tlk_uart_tx_lock_idle(struct tlk_uart_device* dev)
+{
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->tx_mutex, TLK_OSAL_MAX_DELAY);
+
+    if (!TLK_OSAL_PRIV_SEMAPHORE_TAKE(dev->tx_semaphore, TLK_OSAL_NO_WAIT))
+    {
+        TLK_OSAL_PRIV_MUTEX_GIVE(dev->tx_mutex);
+        return TLK_UART_BUSY;
+    }
+
+    // The only check without OS
+    if (dev->tx_busy || dev->tx_async_busy)
+    {
+        tlk_uart_tx_unlock(dev);
+        return TLK_UART_BUSY;
+    }
+
+    return TLK_UART_OK;
+}
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_RX)
+static inline void tlk_uart_rx_unlock(struct tlk_uart_device* dev)
+{
+    (void) dev; // unused without OS
+    TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->rx_semaphore);
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->rx_mutex);
+}
+
+// For all RX calls. Waits on the mutex for other RX calls (blocking transfers included), but
+// not for a running async transfer, as it may never end (e.g. RX with no incoming data).
+static enum tlk_uart_status tlk_uart_rx_lock_idle(struct tlk_uart_device* dev)
+{
+    TLK_OSAL_PRIV_MUTEX_TAKE(dev->rx_mutex, TLK_OSAL_MAX_DELAY);
+
+    if (!TLK_OSAL_PRIV_SEMAPHORE_TAKE(dev->rx_semaphore, TLK_OSAL_NO_WAIT))
+    {
+        TLK_OSAL_PRIV_MUTEX_GIVE(dev->rx_mutex);
+        return TLK_UART_BUSY;
+    }
+
+    // The only check without OS
+    if (dev->rx_busy || dev->rx_async_busy)
+    {
+        tlk_uart_rx_unlock(dev);
+        return TLK_UART_BUSY;
+    }
+
+    return TLK_UART_OK;
+}
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_RX_USE_IRQ)
+static _tlk_always_inline_ void tlk_uart_rx_async_done(struct tlk_uart_device* dev)
+{
+    dev->rx_async_busy = 0;
+    TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->rx_semaphore);
+}
+#endif
+/* ==== OS SYNC HELPERS ==== */
 
 /* ==== TX ASYNC HELPERS ==== */
 #if TLK_IS_ENABLED(CONFIG_TLK_UART_TX_USE_IRQ)
@@ -644,6 +734,24 @@ enum tlk_uart_status tlk_uart_configure(struct tlk_uart_device*       dev,
         return TLK_UART_INVALID_ARG;
     }
 
+    // Resets the whole UART, so both directions must be idle
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_TX)
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
+    }
+#endif
+
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_RX)
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
+    {
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_TX)
+        tlk_uart_tx_unlock(dev);
+#endif
+        return TLK_UART_BUSY;
+    }
+#endif
+
     // Common configuration
     uint16_t div  = 0;
     uint8_t  bwpc = 0;
@@ -687,6 +795,12 @@ enum tlk_uart_status tlk_uart_configure(struct tlk_uart_device*       dev,
     }
 #endif
 
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_RX)
+    tlk_uart_rx_unlock(dev);
+#endif
+#if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_TX)
+    tlk_uart_tx_unlock(dev);
+#endif
     return TLK_UART_OK;
 }
 /* === Common APIs === */
@@ -701,6 +815,11 @@ enum tlk_uart_status tlk_uart_tx_configure(struct tlk_uart_device*        dev,
         return TLK_UART_INVALID_ARG;
     }
 
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
+    }
+
     tlk_gpio_configure(port_pin.port, port_pin.pin, TLK_GPIO_INPUT_PULL_UP);
     tlk_gpio_set_mux(port_pin.port, port_pin.pin, dev->tx_pin_function);
     tlk_gpio_disable(port_pin.port, port_pin.pin);
@@ -712,6 +831,7 @@ enum tlk_uart_status tlk_uart_tx_configure(struct tlk_uart_device*        dev,
     }
 #endif
 
+    tlk_uart_tx_unlock(dev);
     return TLK_UART_OK;
 }
 #endif
@@ -729,7 +849,9 @@ struct tlk_uart_xfer_status tlk_uart_tx(struct tlk_uart_device* dev, const uint8
         return tx_status;
     }
 
-    if (dev->tx_busy || dev->tx_async_busy)
+    // The timeout covers the transfer only: waiting for another blocking call is not limited, a
+    // running async transfer gives TLK_UART_BUSY
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
     {
         tx_status.status = TLK_UART_BUSY;
         return tx_status;
@@ -758,6 +880,7 @@ struct tlk_uart_xfer_status tlk_uart_tx(struct tlk_uart_device* dev, const uint8
 
     dev->tx_busy = 0;
 
+    tlk_uart_tx_unlock(dev);
     return tx_status;
 }
 #endif
@@ -836,7 +959,7 @@ enum tlk_uart_status tlk_uart_tx_async_set_mode(struct tlk_uart_device*  dev,
         return TLK_UART_INVALID_ARG;
     }
 
-    if (dev->tx_busy || dev->tx_async_busy)
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
     {
         return TLK_UART_BUSY;
     }
@@ -855,9 +978,11 @@ enum tlk_uart_status tlk_uart_tx_async_set_mode(struct tlk_uart_device*  dev,
         break;
 
     default:
+        tlk_uart_tx_unlock(dev);
         return TLK_UART_INVALID_MODE;
     }
 
+    tlk_uart_tx_unlock(dev);
     return TLK_UART_OK;
 }
 
@@ -870,7 +995,7 @@ enum tlk_uart_status tlk_uart_tx_async(struct tlk_uart_device* dev, const uint8_
         return TLK_UART_INVALID_ARG;
     }
 
-    if (dev->tx_busy || dev->tx_async_busy)
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
     {
         return TLK_UART_BUSY;
     }
@@ -898,6 +1023,7 @@ enum tlk_uart_status tlk_uart_tx_async(struct tlk_uart_device* dev, const uint8_
         // DMA moves words, so the buffer must be 4-byte aligned
         if ((uint32_t) buff % 4)
         {
+            tlk_uart_tx_unlock(dev);
             return TLK_UART_INVALID_ARG;
         }
 
@@ -920,9 +1046,11 @@ enum tlk_uart_status tlk_uart_tx_async(struct tlk_uart_device* dev, const uint8_
 #endif
 
     default:
+        tlk_uart_tx_unlock(dev);
         return TLK_UART_INVALID_MODE;
     }
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->tx_mutex);
     return TLK_UART_OK;
 }
 
@@ -948,6 +1076,7 @@ enum tlk_uart_status tlk_uart_tx_async_abort(struct tlk_uart_device* dev)
 
     struct tlk_uart_xfer_status result = tlk_uart_tx_async_end(dev);
 
+    TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->tx_semaphore);
     handler(result);
 
     return TLK_UART_OK;
@@ -965,6 +1094,11 @@ enum tlk_uart_status tlk_uart_rx_configure(struct tlk_uart_device*        dev,
         return TLK_UART_INVALID_ARG;
     }
 
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
+    }
+
     tlk_gpio_configure(port_pin.port, port_pin.pin, TLK_GPIO_INPUT_PULL_UP);
     tlk_gpio_set_mux(port_pin.port, port_pin.pin, dev->rx_pin_function);
     tlk_gpio_disable(port_pin.port, port_pin.pin);
@@ -976,6 +1110,7 @@ enum tlk_uart_status tlk_uart_rx_configure(struct tlk_uart_device*        dev,
     }
 #endif
 
+    tlk_uart_rx_unlock(dev);
     return TLK_UART_OK;
 }
 #endif
@@ -993,7 +1128,9 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
         return rx_status;
     }
 
-    if (dev->rx_busy || dev->rx_async_busy)
+    // The timeout covers the transfer only: waiting for another blocking call is not limited, a
+    // running async transfer gives TLK_UART_BUSY
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
     {
         rx_status.status = TLK_UART_BUSY;
         return rx_status;
@@ -1025,6 +1162,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
                     TLK_UART_IRQ_RXERR); // Clean RX_ERR (also clears RX_FIFO) + RX_DONE
             dev->rx_busy = 0;
 
+            tlk_uart_rx_unlock(dev);
             rx_status.status = TLK_UART_ERROR;
             return rx_status;
         }
@@ -1052,6 +1190,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
                         TLK_UART_IRQ_RXERR); // Clean RX_ERR (also clears RX_FIFO) + RX_DONE
                 dev->rx_busy = 0;
 
+                tlk_uart_rx_unlock(dev);
                 rx_status.status = TLK_UART_RX_OVERFLOW;
                 return rx_status;
             }
@@ -1062,6 +1201,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
             {
                 dev->rx_busy = 0;
 
+                tlk_uart_rx_unlock(dev);
                 rx_status.status = TLK_UART_RX_OVERFLOW;
                 return rx_status;
             }
@@ -1073,6 +1213,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
                 tlk_uart_irq_clr_status(dev, TLK_UART_IRQ_RXDONE);
                 dev->rx_busy = 0;
 
+                tlk_uart_rx_unlock(dev);
                 rx_status.status = TLK_UART_OK;
                 return rx_status;
             }
@@ -1082,6 +1223,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
             {
                 dev->rx_busy = 0;
 
+                tlk_uart_rx_unlock(dev);
                 rx_status.status = TLK_UART_TIMEOUT;
                 return rx_status;
             }
@@ -1094,6 +1236,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
             tlk_uart_irq_clr_status(dev, TLK_UART_IRQ_RXDONE);
             dev->rx_busy = 0;
 
+            tlk_uart_rx_unlock(dev);
             rx_status.status = TLK_UART_OK;
             return rx_status;
         }
@@ -1101,6 +1244,7 @@ struct tlk_uart_xfer_status tlk_uart_rx(struct tlk_uart_device* dev, uint8_t* bu
 
     dev->rx_busy = 0;
 
+    tlk_uart_rx_unlock(dev);
     rx_status.status = TLK_UART_TIMEOUT;
     return rx_status;
 }
@@ -1115,7 +1259,7 @@ enum tlk_uart_status tlk_uart_rx_async_set_mode(struct tlk_uart_device*  dev,
         return TLK_UART_INVALID_ARG;
     }
 
-    if (dev->rx_busy || dev->rx_async_busy)
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
     {
         return TLK_UART_BUSY;
     }
@@ -1135,9 +1279,11 @@ enum tlk_uart_status tlk_uart_rx_async_set_mode(struct tlk_uart_device*  dev,
         break;
 
     default:
+        tlk_uart_rx_unlock(dev);
         return TLK_UART_INVALID_MODE;
     }
 
+    tlk_uart_rx_unlock(dev);
     return TLK_UART_OK;
 }
 
@@ -1150,7 +1296,7 @@ enum tlk_uart_status tlk_uart_rx_async(struct tlk_uart_device* dev, uint8_t* buf
         return TLK_UART_INVALID_ARG;
     }
 
-    if (dev->rx_busy || dev->rx_async_busy)
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
     {
         return TLK_UART_BUSY;
     }
@@ -1182,6 +1328,7 @@ enum tlk_uart_status tlk_uart_rx_async(struct tlk_uart_device* dev, uint8_t* buf
     case TLK_UART_MODE_DMA:
         if (buff_size < 4)
         {
+            tlk_uart_rx_unlock(dev);
             return TLK_UART_INVALID_ARG;
         }
 
@@ -1193,6 +1340,7 @@ enum tlk_uart_status tlk_uart_rx_async(struct tlk_uart_device* dev, uint8_t* buf
         // DMA moves words, so the buffer must be 4-byte aligned (no DMA if smaller than 4)
         if ((buff_size >= 4) && ((uint32_t) buff % 4))
         {
+            tlk_uart_rx_unlock(dev);
             return TLK_UART_INVALID_ARG;
         }
 
@@ -1232,9 +1380,11 @@ enum tlk_uart_status tlk_uart_rx_async(struct tlk_uart_device* dev, uint8_t* buf
 #endif
 
     default:
+        tlk_uart_rx_unlock(dev);
         return TLK_UART_INVALID_MODE;
     }
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->rx_mutex);
     return TLK_UART_OK;
 }
 
@@ -1282,6 +1432,7 @@ enum tlk_uart_status tlk_uart_rx_async_abort(struct tlk_uart_device* dev)
 
         dev->rx_cycle = 0;
 
+        TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->rx_semaphore);
         cycle_handler(index, result);
         return TLK_UART_OK;
     }
@@ -1289,6 +1440,7 @@ enum tlk_uart_status tlk_uart_rx_async_abort(struct tlk_uart_device* dev)
 
     tlk_uart_rx_handler_t handler = dev->rx_handler;
 
+    TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->rx_semaphore);
     handler(result);
     return TLK_UART_OK;
 }
@@ -1313,12 +1465,14 @@ enum tlk_uart_status tlk_uart_rx_cycle(struct tlk_uart_device*             dev,
         }
     }
 
-    if (dev->rx_busy || dev->rx_async_busy)
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
     {
         return TLK_UART_BUSY;
     }
 
-    tlk_uart_rx_async_set_mode(dev, TLK_UART_MODE_IRQ);
+    // Set directly: tlk_uart_rx_async_set_mode would see the lock taken. RX_IRQ_CYCLE depends on
+    // RX_IRQ, so the mode is always valid
+    dev->rx_async_mode = TLK_UART_MODE_IRQ;
 
     dev->rx_cycle_handler = rx_handler;
     dev->rx_cycle_buffs   = buffs;
@@ -1340,6 +1494,7 @@ enum tlk_uart_status tlk_uart_rx_cycle(struct tlk_uart_device*             dev,
     tlk_uart_irq_enable(
         dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR); // 4. Enable IRQs
 
+    TLK_OSAL_PRIV_MUTEX_GIVE(dev->rx_mutex);
     return TLK_UART_OK;
 }
 
@@ -1357,6 +1512,11 @@ enum tlk_uart_status tlk_uart_rts_start(struct tlk_uart_device*   dev,
         return TLK_UART_INVALID_ARG;
     }
 
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
+    }
+
     tlk_gpio_set_mux(port_pin.port, port_pin.pin, dev->rts_pin_function);
     tlk_gpio_disable(port_pin.port, port_pin.pin);
 
@@ -1372,6 +1532,7 @@ enum tlk_uart_status tlk_uart_rts_start(struct tlk_uart_device*   dev,
     }
 #endif
 
+    tlk_uart_rx_unlock(dev);
     return TLK_UART_OK;
 }
 
@@ -1380,6 +1541,11 @@ enum tlk_uart_status tlk_uart_rts_stop(struct tlk_uart_device* dev)
     if (dev == NULL)
     {
         return TLK_UART_INVALID_ARG;
+    }
+
+    if (tlk_uart_rx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
     }
 
     tlk_uart_reg(dev->uart_num).control2_bit.rts_en = 0;
@@ -1391,6 +1557,7 @@ enum tlk_uart_status tlk_uart_rts_stop(struct tlk_uart_device* dev)
     }
 #endif
 
+    tlk_uart_rx_unlock(dev);
     return TLK_UART_OK;
 }
 #endif
@@ -1403,6 +1570,11 @@ enum tlk_uart_status tlk_uart_cts_start(struct tlk_uart_device*   dev,
     if ((dev == NULL) || (port_pin.pin == TLK_GPIO_PIN_NONE))
     {
         return TLK_UART_INVALID_ARG;
+    }
+
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
     }
 
     tlk_gpio_configure(port_pin.port, port_pin.pin, TLK_GPIO_INPUT_PULL_UP);
@@ -1420,6 +1592,7 @@ enum tlk_uart_status tlk_uart_cts_start(struct tlk_uart_device*   dev,
     }
 #endif
 
+    tlk_uart_tx_unlock(dev);
     return TLK_UART_OK;
 }
 
@@ -1428,6 +1601,11 @@ enum tlk_uart_status tlk_uart_cts_stop(struct tlk_uart_device* dev)
     if (dev == NULL)
     {
         return TLK_UART_INVALID_ARG;
+    }
+
+    if (tlk_uart_tx_lock_idle(dev) != TLK_UART_OK)
+    {
+        return TLK_UART_BUSY;
     }
 
     tlk_uart_reg(dev->uart_num).control1_bit.cts_en = 0;
@@ -1439,12 +1617,31 @@ enum tlk_uart_status tlk_uart_cts_stop(struct tlk_uart_device* dev)
     }
 #endif
 
+    tlk_uart_tx_unlock(dev);
     return TLK_UART_OK;
 }
 #endif
 /* === Flow control APIs === */
 
 /* ==== DRIVER APIs ==== */
+
+/* ==== OS ==== */
+// Binary semaphores are created empty - give them once, as the hardware starts idle
+#define TLK_UART_DECLARE_OS_INIT(num)                                                              \
+    TLK_IF_ENABLED(CONFIG_TLK_UART##num,                                                           \
+                   (TLK_IF_ENABLED(CONFIG_TLK_UART_USE_TX,                                         \
+                                   (TLK_OSAL_PRIV_MUTEX_ASSIGN(tlk_uart##num.tx_mutex);                   \
+                                    TLK_OSAL_PRIV_SEMAPHORE_ASSIGN(tlk_uart##num.tx_semaphore);           \
+                                    TLK_OSAL_PRIV_SEMAPHORE_GIVE(tlk_uart##num.tx_semaphore);))           \
+                    TLK_IF_ENABLED(CONFIG_TLK_UART_USE_RX,                                         \
+                                   (TLK_OSAL_PRIV_MUTEX_ASSIGN(tlk_uart##num.rx_mutex);                   \
+                                    TLK_OSAL_PRIV_SEMAPHORE_ASSIGN(tlk_uart##num.rx_semaphore);           \
+                                    TLK_OSAL_PRIV_SEMAPHORE_GIVE(tlk_uart##num.rx_semaphore);))))
+
+TLK_OSAL_PRIV_INIT(tlk_uart) {
+    TLK_FOR_CALL(UNISDK_UART_COUNT, TLK_UART_DECLARE_OS_INIT)
+}
+/* ==== OS ==== */
 
 /* ==== IRQ HANDLER ==== */
 #if TLK_IS_ENABLED(CONFIG_TLK_UART_USE_IRQ)
@@ -1491,6 +1688,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
 
         if (tx_handler != NULL)
         {
+            TLK_OSAL_PRIV_SEMAPHORE_GIVE(dev->tx_semaphore);
             tx_handler(tx_status);
         }
     }
@@ -1540,7 +1738,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
 
             tlk_uart_irq_disable(dev,
                                  TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-            dev->rx_async_busy = 0;
+            tlk_uart_rx_async_done(dev);
 
             tlk_uart_rx_handler_t       handler = dev->rx_handler;
             struct tlk_uart_xfer_status result  = {
@@ -1588,7 +1786,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
 
                     tlk_uart_irq_disable(
                         dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-                    dev->rx_async_busy = 0;
+                    tlk_uart_rx_async_done(dev);
 
                     tlk_uart_rx_handler_t       handler = dev->rx_handler;
                     struct tlk_uart_xfer_status result  = {
@@ -1648,7 +1846,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
                 tlk_uart_irq_clr_status(dev, TLK_UART_IRQ_RXDONE);
                 tlk_uart_irq_disable(
                     dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-                dev->rx_async_busy = 0;
+                tlk_uart_rx_async_done(dev);
 
                 tlk_uart_rx_handler_t       handler = dev->rx_handler;
                 struct tlk_uart_xfer_status result  = {
@@ -1673,7 +1871,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
 
                 tlk_uart_irq_disable(
                     dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-                dev->rx_async_busy = 0;
+                tlk_uart_rx_async_done(dev);
 
                 tlk_uart_rx_handler_t       handler = dev->rx_handler;
                 struct tlk_uart_xfer_status result  = {
@@ -1697,7 +1895,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
                 tlk_uart_irq_clr_status(dev, TLK_UART_IRQ_RXDONE);
                 tlk_uart_irq_disable(
                     dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-                dev->rx_async_busy = 0;
+                tlk_uart_rx_async_done(dev);
 
                 tlk_uart_rx_handler_t       handler = dev->rx_handler;
                 struct tlk_uart_xfer_status result  = {
@@ -1730,7 +1928,7 @@ _tlk_attribute_ram_code_sec_ static void tlk_uart_irq_handle(struct tlk_uart_dev
                 tlk_uart_irq_clr_status(dev, TLK_UART_IRQ_RXDONE);
                 tlk_uart_irq_disable(
                     dev, TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);
-                dev->rx_async_busy = 0;
+                tlk_uart_rx_async_done(dev);
 
                 tlk_uart_rx_handler_t       handler = dev->rx_handler;
                 struct tlk_uart_xfer_status result  = {
@@ -1799,7 +1997,7 @@ TLK_FOR_CALL(UNISDK_UART_COUNT, TLK_UART_IRQ_DECLARE_HANDLER_IF_ENABLED)
                                                                                                    \
             tlk_uart_irq_disable(&tlk_uart##num,                                                   \
                                  TLK_UART_IRQ_RXDONE | TLK_UART_IRQ_RXFIFO | TLK_UART_IRQ_RXERR);  \
-            tlk_uart##num.rx_async_busy = 0;                                                       \
+            tlk_uart_rx_async_done(&tlk_uart##num);                                                \
                                                                                                    \
             tlk_uart##num.rx_handler((struct tlk_uart_xfer_status){                                \
                 .status = TLK_UART_ERROR,                                                          \

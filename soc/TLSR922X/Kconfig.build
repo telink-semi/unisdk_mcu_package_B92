@@ -1,0 +1,1 @@
+source "$(KCONFIG_SDK_DIR)/Kconfig.firmware"
